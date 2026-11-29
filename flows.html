@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flows · Intel Agent Toolkit explained</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main><div class="wrap">
+  <div class="page-head">
+    <span class="eyebrow">Flows</span>
+    <h1>Follow the work through the stack</h1>
+    <p class="lede">Choose a flow, then step through it. Each step names the components involved and links to their detail. Use the arrow keys to move, or play it through while you talk.</p>
+  </div>
+
+  <section>
+    <div class="flow-tabs" id="flow-tabs" role="tablist" aria-label="Flows"></div>
+    <div id="flow-root"></div>
+  </section>
+
+  <section>
+    <div class="card live">
+      <div>
+        <h3>Next step: see it on a real cluster</h3>
+        <p class="muted" style="margin:0">The Intel validation environment runs this stack on Xeon, so you can show the gateway, models and traces live after walking the flow. It opens in a new window and needs the Intel network or VPN.</p>
+      </div>
+      <span data-live="Open the live environment"></span>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Two access modes</span>
+    <h2>The gateway path depends on one setting</h2>
+    <div class="grid g2">
+      <div class="card"><h3><code>auth_type: "litellm_vkey"</code> <span class="tag on">Agent Toolkit default</span></h3>
+        <p>Clients call <code>litellm.&lt;domain&gt;</code> with a LiteLLM virtual key. LiteLLM adds budgets, the guardrail, caching, routing and Langfuse tracing before the internal AI gateway.</p>
+        <pre class="t-only"><code>Client → eg-gateway → LiteLLM → ai-gateway → model
+                         ├→ guard model   ├→ Valkey cache   └→ Langfuse</code></pre></div>
+      <div class="card"><h3><code>auth_type: "jwt"</code> <span class="tag off">Inference default</span></h3>
+        <p>Clients call <code>inference.&lt;domain&gt;</code> with a Keycloak token. The edge gateway validates it and forwards straight to the AI gateway. There is no LiteLLM, so no virtual keys, guardrail or Langfuse traces in the path.</p>
+        <pre class="t-only"><code>Client → eg-gateway (JWT via Keycloak) → ai-gateway → model</code></pre></div>
+    </div>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> From <a class="ext" href="https://github.com/intel/enterprise-inference/blob/main/docs/reference/request-flow.md" target="_blank" rel="noopener">enterprise-inference/docs/reference/request-flow.md</a>.</p>
+  </section>
+</div></main>
+</body>
+</html>

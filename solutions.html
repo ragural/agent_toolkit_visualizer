@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solutions · Intel Agent Toolkit explained</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main><div class="wrap">
+  <div class="page-head">
+    <span class="eyebrow">Solutions</span>
+    <h1>What you can build on it</h1>
+    <p class="lede">The toolkit is infrastructure, so the agents are yours to build. Choose a solution to see the components it draws on, then step through its flow to see where each toolkit component does its work.</p>
+    <p class="small muted"><span class="tag fact">Repo fact</span> The first five are the example use cases in the agent-toolkit README, which states they are not pre-bundled. <span class="tag pos">Suggested blueprint</span> The component mapping and step-by-step flow for each, and the last two solutions, are written for this site.</p>
+  </div>
+  <section>
+    <div class="flow-tabs" id="solution-tabs" role="tablist" aria-label="Solutions"></div>
+    <div id="solution-root"></div>
+  </section>
+
+  <section>
+    <div class="card live">
+      <div><h3>Show the platform behind the solution</h3><p class="muted" style="margin:0">The Intel validation environment runs the toolkit on Xeon. It opens in a new window and needs the Intel network or VPN.</p></div>
+      <span data-live="Open the live environment"></span>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Frameworks</span>
+    <h2>Bring the framework you already use</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Framework</th><th>Style</th><th>How it connects</th></tr></thead>
+      <tbody>
+        <tr><td>LangGraph</td><td>State-machine, multi-step workflows</td><td><code>ChatOpenAI(base_url, api_key, model)</code></td></tr>
+        <tr><td>CrewAI</td><td>Role-based multi-agent collaboration</td><td><code>LLM(model="openai/&lt;name&gt;", base_url, api_key)</code></td></tr>
+        <tr><td>OpenAI Agents SDK</td><td>Agents with tools and handoffs</td><td><code>AsyncOpenAI(base_url, api_key)</code></td></tr>
+        <tr><td>OpenClaw</td><td>Local gateway for multi-agent routing via chat apps</td><td>OpenAI-compatible endpoint</td></tr>
+        <tr><td>Flowise</td><td>Low-code visual builder</td><td>Validated framework; the Flowise plugin is not in this release</td></tr>
+      </tbody></table></div>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> Frameworks from the agent-toolkit README; connection snippets from the Toolkit Manager integration guide.</p>
+  </section>
+</div></main>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intel Agent Toolkit explained</title>
+<meta name="description" content="What each part of the Intel Agent Toolkit does, how it is configured, why it is there and what it is worth.">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main><div class="wrap">
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Open source · Kubernetes · Intel® Xeon®</span>
+      <h1>The infrastructure under your AI agents, <em>explained part by part</em>.</h1>
+      <p class="lede">Intel® Agent Toolkit is a pre-integrated stack for running AI agents in production: a governed gateway, model serving and routing, memory, sandboxed code execution and observability, installed by one command. Frameworks such as LangGraph and CrewAI run on top of it.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#arch">Explore the architecture</a>
+        <a class="btn" href="flows.html">Follow a request</a>
+        <span data-live="See it running"></span>
+      </div>
+    </div>
+    <div>
+      <div class="stats">
+        <div class="stat"><b>7</b><span>pluggable provider blocks, each with a default and a swap path</span></div>
+        <div class="stat"><b>Hours</b><span>to a base stack, against 3 to 6 months from scratch (README estimate)</span></div>
+        <div class="stat"><b>0 GPUs</b><span>required. CPU inference by default; GPU and cloud are optional</span></div>
+        <div class="stat"><b>Apache 2.0</b><span>with no proprietary runtime mandated</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="insight">GPUs accelerate reasoning. But the value of agentic AI comes from end-to-end task execution, and that control plane (state, tools, policy, coordination) runs efficiently on CPUs.
+      <span>The core insight, from the <a class="ext" href="https://github.com/intel/agent-toolkit/blob/main/README.md" target="_blank" rel="noopener">agent-toolkit README</a></span></p>
+  </section>
+
+  <section id="arch">
+    <span class="eyebrow">Architecture</span>
+    <h2>Seven blocks between your agent and the hardware</h2>
+    <p class="lede">Each block defines what it does and ships with an Intel-validated default. Select a block to see its components.</p>
+    <div id="arch-root" style="margin-top:22px"></div>
+  </section>
+
+  <section id="value">
+    <span class="eyebrow">Business value</span>
+    <h2>The problems it removes</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Problem</th><th>What the toolkit delivers</th><th>Where to look</th></tr></thead>
+      <tbody>
+        <tr><td>Long time to production</td><td>One-command Kubernetes deployment; base stack live in hours</td><td><a href="components.html#installer">Toolkit Manager</a></td></tr>
+        <tr><td>Integration complexity</td><td>Gateway, memory, sandbox and observability arrive already wired together</td><td><a href="flows.html#request">Request flow</a></td></tr>
+        <tr><td>Vendor lock-in risk</td><td>Provider pattern: swap or extend one component without re-architecting</td><td><a href="components.html">Swap notes on each component</a></td></tr>
+        <tr><td>Governance and compliance gaps</td><td>Policy-driven gateway, sandboxed execution, full audit trail</td><td><a href="components.html#guardrails">Guardrail</a>, <a href="components.html#openshell">OpenShell</a></td></tr>
+        <tr><td>GPU cost dependency</td><td>CPU-efficient inference by default on Xeon; GPU addable on demand</td><td><a href="components.html#runtimes">Model serving</a>, <a href="components.html#hybrid-router">Hybrid Router</a></td></tr>
+        <tr><td>Observability blind spots</td><td>Every token, latency and agent step captured and queryable</td><td><a href="components.html#langfuse">Langfuse</a></td></tr>
+        <tr><td>Adoption friction</td><td>Works with any OpenAI-compatible framework</td><td><a href="components.html#litellm">LiteLLM gateway</a></td></tr>
+      </tbody></table></div>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> Rows are from the "Business Value at a Glance" table in the agent-toolkit README.</p>
+  </section>
+
+  <section id="compare">
+    <span class="eyebrow">Build or adopt</span>
+    <h2>Against building it yourself</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Dimension</th><th>Build from scratch</th><th>Intel® Agent Toolkit</th></tr></thead>
+      <tbody>
+        <tr><td>Time to production</td><td>3 to 6 months</td><td><span class="yes">Hours to days</span></td></tr>
+        <tr><td>Vendor lock-in</td><td>None</td><td>None (Apache 2.0)</td></tr>
+        <tr><td>Component flexibility</td><td>Full, because you build it</td><td>Full, through the provider pattern</td></tr>
+        <tr><td>GPU dependency</td><td>Your choice</td><td><span class="yes">Optional</span></td></tr>
+        <tr><td>Data residency</td><td>Full control</td><td>Full control</td></tr>
+        <tr><td>Enterprise governance</td><td>You build it</td><td><span class="yes">Built in</span></td></tr>
+        <tr><td>Xeon optimisation</td><td>Manual</td><td><span class="yes">Native</span></td></tr>
+        <tr><td>Total cost of ownership</td><td>High</td><td><span class="yes">Low</span> (open source plus Xeon)</td></tr>
+      </tbody></table></div>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> This is the README's own comparison. The durations and cost ratings are its estimates, with no benchmark behind them in the repository.</p>
+  </section>
+
+  <section id="scope">
+    <span class="eyebrow">Release scope</span>
+    <h2>What is on, what is optional, what is not here yet</h2>
+    <div class="grid g3">
+      <div class="card"><h3>On after a default install</h3><ul>
+        <li>LiteLLM gateway with virtual keys, Hybrid Router and Langfuse</li>
+        <li>Content-safety guardrail with the <code>qwen3guard</code> model</li>
+        <li>Default model <code>qwen2-5-coder-14b</code> on CPU</li>
+        <li>Redis Stack and pgvector</li>
+        <li>Agent Sandbox with a warm pool of five</li>
+        <li>Keycloak realm, Istio mesh, Prometheus and Grafana</li></ul></div>
+      <div class="card"><h3>One switch away</h3><ul>
+        <li>Kata Containers microVM sandboxes</li>
+        <li>NVIDIA OpenShell policy sandboxes</li>
+        <li>KubeRay distributed compute</li>
+        <li>vLLM Semantic Router</li>
+        <li>KEDA autoscaling and Velero backup</li>
+        <li>Docker Compose instead of Kubernetes</li></ul></div>
+      <div class="card"><h3>Not in this release</h3><ul>
+        <li>Flowise plugin</li>
+        <li>Intel® Arc™ (XPU) deployment</li>
+        <li>Rack-scale AI fabric networking</li>
+        <li>Burn tests and the post-deploy report file</li>
+        <li>The pre-bundled Coding Agent UI</li>
+        <li>A deployed MCP server role (bring your own)</li></ul></div>
+    </div>
+    <p class="small muted" style="margin-top:10px">The business use cases the README lists are examples and are not pre-bundled. See <a href="solutions.html">Solutions</a> for how each maps onto the components.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Where next</span>
+    <h2>Pick the route that fits the conversation</h2>
+    <div class="grid g4">
+      <a class="card" href="components.html"><h3>Components</h3><p class="muted">What each part does, how it is configured, why it is there and where Intel adds something.</p></a>
+      <a class="card" href="flows.html"><h3>Flows</h3><p class="muted">Step through a request, a sandboxed code run, memory retrieval and the install.</p></a>
+      <a class="card" href="personas.html"><h3>Personas</h3><p class="muted">What a CIO, a CISO, a platform engineer and a developer each need to hear.</p></a>
+      <a class="card" href="solutions.html"><h3>Solutions</h3><p class="muted">Seven agent solutions and the components each one uses.</p></a>
+    </div>
+  </section>
+
+  <section>
+    <div class="card live">
+      <div><h3>See it running</h3><p class="muted" style="margin:0">The Intel validation environment runs this stack on Xeon. It opens in a new window and needs the Intel network or VPN.</p></div>
+      <span data-live="Open the live environment"></span>
+    </div>
+  </section>
+
+</div></main>
+</body>
+</html>

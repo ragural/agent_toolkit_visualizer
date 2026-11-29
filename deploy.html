@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy · Intel Agent Toolkit explained</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main><div class="wrap">
+  <div class="page-head">
+    <span class="eyebrow">Deploy &amp; configure</span>
+    <h1>Four commands, three settings files</h1>
+    <p class="lede">The Agent Toolkit is installed by Toolkit Manager from the <code>enterprise-ai-solutions</code> repository, which pulls in the inference and agent layers at pinned revisions.</p>
+  </div>
+
+  <section>
+    <h2>Install</h2>
+    <div class="steps4">
+      <div class="card"><h3>Prepare</h3><p class="muted small">Installs Python, <code>yq</code>, <code>kubectl</code> and <code>helm</code>.</p><pre><code>git clone https://github.com/intel/enterprise-ai-solutions.git
+cd enterprise-ai-solutions
+./es_auto_installer.sh configure</code></pre></div>
+      <div class="card"><h3>Initialise</h3><p class="muted small">Clones the layers into <code>ext/</code> and seeds <code>env/local/</code>.</p><pre><code>./es_auto_installer.sh init agent-toolkit</code></pre></div>
+      <div class="card"><h3>Install</h3><p class="muted small">Preflight, then infrastructure, platform, inference and the agent layer.</p><pre><code>./es_auto_installer.sh install agent-toolkit</code></pre></div>
+      <div class="card"><h3>Validate</h3><p class="muted small">Runs every enabled component's checks. Healthy ends with <code>failed=0</code>.</p><pre><code>export KUBECONFIG=$PWD/env/local/kubeconfig.yaml
+./es_auto_installer.sh validate agent-toolkit</code></pre></div>
+    </div>
+    <p class="small muted" style="margin-top:12px"><code>es_auto_installer.sh</code> is the former name of <code>toolkit_manager.sh</code> and forwards to it; the agent-toolkit docs use the former, the Toolkit Manager docs the latter. Allow up to an hour for a first install before model downloads. <a href="flows.html#install">Walk the install flow →</a></p>
+  </section>
+
+  <section>
+    <h2>Where it can run</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Option</th><th>How</th><th>Best for</th></tr></thead>
+      <tbody>
+        <tr><td>Single-node Kubernetes</td><td>Kubespray on localhost. Leave <code>nodes.yaml</code> empty.</td><td>Pilot, staging, edge</td></tr>
+        <tr><td>Multi-node Kubernetes</td><td>List control-plane and worker nodes in <code>nodes.yaml</code>; installed over SSH. KubeRay available for parallel tool calling.</td><td>Production, high availability, scale-out</td></tr>
+        <tr><td>Existing cluster</td><td>Set <code>existing_kubernetes</code> to a kubeconfig path; Kubespray is skipped. OpenShift is detected.</td><td>Brownfield and managed clusters</td></tr>
+        <tr><td>Docker Compose</td><td><code>./docker/deploy.sh</code> with <code>docker/config.cfg</code>.</td><td>Development, demos, CI, learning the stack</td></tr>
+        <tr><td>Rack-scale AI fabric</td><td>Calico BGP and Ceph on a 100G to 800G fabric from one <code>rack-profile.yaml</code>.</td><td><span class="tag byo">Not in this release</span></td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section>
+    <h2>Minimum hardware</h2>
+    <div class="grid g2">
+      <div class="card"><h3>Kubernetes</h3>
+        <dl class="kv"><dt>CPU</dt><dd>48 cores minimum, 96+ recommended</dd><dt>RAM</dt><dd>32 GB minimum, 64 GB recommended, plus the model</dd><dt>Disk</dt><dd>150 GB minimum, 200 GB recommended</dd><dt>OS</dt><dd>Ubuntu 22.04 or 24.04, x86_64</dd></dl>
+        <div class="note" style="margin-top:14px">The model pod needs far more memory than the base figure: at least 128 GiB available for a TP=1 or TP=2 model and 256 GiB for TP=4 and above.</div></div>
+      <div class="card"><h3>Docker Compose</h3>
+        <dl class="kv"><dt>CPU</dt><dd>96+ cores</dd><dt>RAM</dt><dd>128 GB for one model, 256 GB for two or more</dd><dt>Disk</dt><dd>80 GB free</dd><dt>Engine</dt><dd>Docker 24.0+, Compose v2.20+</dd></dl>
+        <p class="small muted" style="margin-top:14px">Both paths need a Hugging Face token with read access to gated models, <code>sudo</code>, and internet access to pull charts and images.</p></div>
+    </div>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> From <code>agent-toolkit/docs/prerequisites.md</code> and <code>docker/README.md</code>.</p>
+  </section>
+
+  <section>
+    <h2>The settings files</h2>
+    <p class="lede">Everything is under <code>env/&lt;name&gt;/</code>, so development, staging and production are separate folders on one machine.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>File</th><th>Scope</th><th>What you set there</th></tr></thead>
+      <tbody>
+        <tr><td class="k">global_config.yaml</td><td>Whole environment</td><td>Domain, TLS, proxy, storage backend, CPU policy, Istio, observability, Kata</td></tr>
+        <tr><td class="k">config.inference.yaml</td><td>Inference layer</td><td>AI gateway provider, KServe, LiteLLM, Langfuse, vLLM Semantic Router</td></tr>
+        <tr><td class="k">config.agent-toolkit.yaml</td><td>Agent layer</td><td>Redis, pgvector, Agent Sandbox, OpenShell, KubeRay, guardrail, Hybrid Router, default model</td></tr>
+        <tr><td class="k">models.yaml</td><td>Model catalog</td><td>Models, runtimes, CPU, memory and engine arguments</td></tr>
+        <tr><td class="k">nodes.yaml</td><td>Machines</td><td>Control-plane and worker nodes, SSH user and key</td></tr>
+      </tbody></table></div>
+    <div class="t-only" style="margin-top:16px">
+      <h4>Precedence, highest first</h4>
+      <pre><code>CLI:  ./es_auto_installer.sh install &lt;target&gt; -- -e key=value
+env/&lt;name&gt;/nodes.yaml
+env/&lt;name&gt;/global_config.yaml         # overrides the same key in a layer config
+env/&lt;name&gt;/config.&lt;layer&gt;.yaml        # agent-toolkit loads after inference
+roles/&lt;name&gt;/defaults/main.yaml       # lowest</code></pre>
+      <p class="small muted">Variables are flat because a nested dictionary in a later file replaces the earlier one whole. Re-run the install after changing a switch.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Every switch in one table</h2>
+    <p class="muted">Generated from the component pages. Select a component for its full settings.</p>
+    <div id="switch-root"></div>
+  </section>
+
+  <section>
+    <h2>Operate</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Add a model</h3><pre><code>./model-manager deploy qwen3-coder-30b
+./model-manager list
+./model-manager undeploy qwen3-coder-30b</code></pre><p class="small muted">See <a href="components.html#model-manager">model-manager</a>.</p></div>
+      <div class="card"><h3>Check health</h3><pre><code>./es_auto_installer.sh validate agent-toolkit
+./es_auto_installer.sh validate litellm --only
+./toolkit_manager.sh status</code></pre><p class="small muted">See <a href="components.html#validate">Preflight &amp; validation</a>.</p></div>
+      <div class="card"><h3>Remove</h3><pre><code># agent layer only
+./es_auto_installer.sh teardown agent-toolkit
+# the whole cluster
+./es_auto_installer.sh teardown infrastructure</code></pre><p class="small muted">Cluster teardown asks for confirmation first.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card live">
+      <div><h3>Compare with a running deployment</h3><p class="muted" style="margin:0">The Intel validation environment shows what a completed install looks like. It opens in a new window and needs the Intel network or VPN.</p></div>
+      <span data-live="Open the live environment"></span>
+    </div>
+  </section>
+</div></main>
+</body>
+</html>

@@ -1,0 +1,247 @@
+/* Intel Agent Toolkit explainer — shared chrome and page renderers. Plain script (works from file://). */
+(function () {
+  const root = document.documentElement;
+  const store = {
+    get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode or file:// restrictions */ } }
+  };
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = store.get('atk-theme', prefersDark ? 'dark' : 'light');
+  root.dataset.view = store.get('atk-view', 'all');
+
+  const D = window.ATK;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const comp = id => D.components.find(c => c.id === id);
+  const block = id => D.blocks.find(b => b.id === id);
+  const STATUS = { on: ['on', 'On by default'], off: ['off', 'Opt-in'], opt: ['off', 'Alternative path'], byo: ['byo', 'Bring your own'] };
+  const statusTag = c => `<span class="tag ${STATUS[c.status][0]}">${STATUS[c.status][1]}</span>`;
+  const chip = id => { const c = comp(id); return c ? `<a class="chip" data-b="${c.block}" href="components.html#${c.id}">${esc(c.name)}</a>` : ''; };
+  const srcLink = s => {
+    const i = s.indexOf(':'), r = D.meta.repos[s.slice(0, i)], p = s.slice(i + 1);
+    return `<a class="ext" href="${r.blob}${p}" target="_blank" rel="noopener">${esc(r.name.split('/')[1])}/${esc(p)}</a>`;
+  };
+  const liveBtn = (cls, label) => `<a class="btn ${cls || ''}" href="${D.meta.live}" target="_blank" rel="noopener"><span class="dot"></span>${label || 'Live environment'} <span class="ext"></span></a>`;
+
+  /* ── chrome ── */
+  const NAV = [['index.html', 'Overview'], ['components.html', 'Components'], ['flows.html', 'Flows'], ['personas.html', 'Personas'], ['solutions.html', 'Solutions'], ['deploy.html', 'Deploy']];
+  function chrome() {
+    const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const header = document.createElement('header');
+    header.className = 'top';
+    header.innerHTML = `<div class="wrap">
+      <a class="logo" href="index.html"><i></i>Intel® Agent Toolkit <span class="muted small" style="font-weight:500">explained</span></a>
+      <nav class="nav" aria-label="Sections">${NAV.map(([h, l]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Level of detail">
+          ${[['biz', 'Business'], ['tech', 'Technical'], ['all', 'Everything']].map(([v, l]) => `<button type="button" data-setview="${v}">${l}</button>`).join('')}
+        </div>
+        <button class="icon-btn" type="button" id="theme" aria-label="Switch colour theme" title="Switch colour theme">◐</button>
+        ${liveBtn('primary sm')}
+      </div></div>`;
+    document.body.prepend(header);
+
+    const footer = document.createElement('footer');
+    footer.innerHTML = `<div class="wrap"><div class="cols">
+      <div><h4>Related links</h4><ul>${D.links.map(l => `<li><a class="ext" href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a><span>${fmt(l.note)}</span></li>`).join('')}</ul></div>
+      <div><h4>How to read this site</h4>
+        <p class="small"><span class="tag fact">Repo fact</span> is stated in the linked repository file. <span class="tag pos">Positioning</span> is interpretation added for this site and is not a repository claim.</p>
+        <p class="small muted">${esc(D.meta.snapshot)} The repositories change; confirm details against them before quoting.</p>
+        <p class="small muted">Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names may be claimed as the property of others.</p>
+      </div></div></div>`;
+    document.body.append(footer);
+
+    const syncView = () => header.querySelectorAll('[data-setview]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setview === root.dataset.view)));
+    header.addEventListener('click', e => {
+      const b = e.target.closest('[data-setview]');
+      if (b) { root.dataset.view = b.dataset.setview; store.set('atk-view', b.dataset.setview); syncView(); }
+      if (e.target.closest('#theme')) { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('atk-theme', root.dataset.theme); }
+    });
+    syncView();
+  }
+
+  /* ── overview: architecture ── */
+  function pageIndex() {
+    const el = $('#arch-root'); if (!el) return;
+    el.innerHTML = `<div class="arch">
+      <div class="stack">
+        <div class="layer"><h4>Your agents</h4><div class="chips"><span>LangGraph</span><span>CrewAI</span><span>OpenClaw</span><span>Microsoft Agent Framework</span><span>Any OpenAI-compatible framework</span></div></div>
+        <div class="blocks">${D.blocks.map(b => `<button type="button" class="block" data-b="${b.id}" data-block="${b.id}" aria-pressed="false"><small>BLOCK ${b.n}</small><b>${esc(b.short)}</b><span>${esc(b.provider)}</span></button>`).join('')}</div>
+        <div class="layer"><h4>Platform</h4><div class="chips"><span>Kubernetes</span><span>Istio ambient mesh</span><span>Helm · Ansible</span><span>Docker Compose</span></div></div>
+        <div class="layer"><h4>Compute</h4><div class="chips"><span>Intel® Xeon®: orchestration, execution and CPU inference</span><span>GPUs and cloud LLMs: optional, for reasoning-heavy work</span></div></div>
+      </div>
+      <aside class="card panel" id="arch-panel" aria-live="polite"></aside></div>`;
+    const panel = $('#arch-panel');
+    const show = id => {
+      const b = block(id), cs = D.components.filter(c => c.block === id);
+      el.querySelectorAll('.block').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.block === id)));
+      panel.dataset.b = id;
+      panel.innerHTML = `<h4>Block ${b.n} of 7</h4><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p>
+        <ul class="plain">${cs.map(c => `<li><a href="components.html#${c.id}">${esc(c.name)}</a>${statusTag(c)}</li>`).join('')}</ul>
+        <h4 style="margin-top:18px">Intel technology in this block</h4>
+        ${b.tech.length ? `<ul class="tech">${b.tech.map(t => `<li><span class="tag ${t.st}">${t.st === 'avail' ? 'Available' : 'Coming soon'}</span><span><a href="components.html#${t.c}">${esc(t.name)}</a><small>${fmt(t.note)}</small></span></li>`).join('')}</ul>` : `<p class="small muted">No Intel-specific technology is used in this block today.</p>`}
+        ${b.tech.some(t => t.st === 'soon') ? `<p class="small muted"><strong>Coming soon</strong> items are roadmap and are not in the repositories today.</p>` : ''}
+        <a class="btn sm" href="components.html#${cs[0].id}">Open in Components →</a>`;
+    };
+    el.addEventListener('click', e => { const b = e.target.closest('[data-block]'); if (b) show(b.dataset.block); });
+    show('gateway');
+  }
+
+  /* ── components ── */
+  function pageComponents() {
+    const side = $('#comp-side'), out = $('#comp-detail'); if (!side) return;
+    const list = q => D.blocks.map(b => {
+      const cs = D.components.filter(c => c.block === b.id && (!q || (c.name + ' ' + c.tagline + ' ' + b.name).toLowerCase().includes(q)));
+      return cs.length ? `<h4 data-b="${b.id}">${esc(b.short)}</h4>${cs.map(c => `<a href="#${c.id}" data-b="${b.id}" data-id="${c.id}">${esc(c.name)}<i>${c.status === 'on' ? '' : STATUS[c.status][1]}</i></a>`).join('')}` : '';
+    }).join('') || '<p class="muted small">No component matches.</p>';
+    side.innerHTML = `<label class="small muted" for="q">Find a component</label><input id="q" type="search" placeholder="e.g. sandbox, router, memory" autocomplete="off"><div id="comp-list">${list('')}</div>`;
+    const mark = id => side.querySelectorAll('a[data-id]').forEach(a => a.setAttribute('aria-current', String(a.dataset.id === id)));
+    $('#q').addEventListener('input', e => { $('#comp-list').innerHTML = list(e.target.value.trim().toLowerCase()); mark((location.hash || '').slice(1)); });
+
+    const render = () => {
+      const id = (location.hash || '').slice(1);
+      const c = comp(id) || D.components[0], b = block(c.block), i = D.components.indexOf(c);
+      const prev = D.components[i - 1], next = D.components[i + 1], r = D.meta.repos[c.repo];
+      const cfg = c.config;
+      out.dataset.b = c.block;
+      out.innerHTML = `
+        <div class="detail-head">
+          <div class="meta"><span class="chip" data-b="${c.block}">Block ${b.n} · ${esc(b.short)}</span>${statusTag(c)}<a class="tag repo ext" href="${r.url}" target="_blank" rel="noopener">${esc(r.name)}</a></div>
+          <h1>${esc(c.name)}</h1><p class="lede">${fmt(c.tagline)}</p>
+        </div>
+        <div class="sec"><h4>What it does</h4><p>${fmt(c.what)}</p></div>
+        <div class="sec"><h4>Why this component <span class="tag pos">Positioning</span></h4><div class="why"><p>${fmt(c.why)}</p></div></div>
+        <div class="sec b-only"><h4>Business value</h4><ul>${c.biz.map(x => `<li>${fmt(x)}</li>`).join('')}</ul></div>
+        <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span><span class="tag ${x.k}">${x.k === 'fact' ? 'Repo fact' : 'Positioning'}</span></span><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>
+        <div class="sec t-only"><h4>How it is configured</h4>
+          <dl class="kv" style="margin-bottom:14px"><dt>Switch</dt><dd>${esc(cfg.sw)}</dd><dt>File</dt><dd>${esc(cfg.file)}</dd></dl>
+          <div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead><tbody>
+            ${cfg.rows.map(r2 => `<tr><td class="k">${esc(r2[0])}</td><td class="v">${esc(r2[1])}</td><td>${fmt(r2[2])}</td></tr>`).join('')}</tbody></table></div>
+          <pre><code>${esc(cfg.snippet)}</code></pre>
+        </div>
+        ${c.connect.length ? `<div class="sec t-only"><h4>Where to find it</h4><dl class="kv">${c.connect.map(k => `<dt>${esc(k[0])}</dt><dd>${esc(k[1])}</dd>`).join('')}</dl></div>` : ''}
+        <div class="sec"><h4>Swap or extend</h4><p>${fmt(c.swap)}</p></div>
+        ${c.notes.length ? `<div class="sec"><h4>Know before you promise</h4>${c.notes.map(n => `<div class="note">${fmt(n)}</div>`).join('')}</div>` : ''}
+        <div class="sec"><h4>Appears in</h4><div class="chips">${D.flows.filter(f => f.steps.some(s => s.c.includes(c.id))).map(f => `<a class="chip" href="flows.html#${f.id}">Flow: ${esc(f.name)}</a>`).join('')}${D.solutions.filter(s => s.recipe.concat(s.opt).includes(c.id)).map(s => `<a class="chip" href="solutions.html#${s.id}">Solution: ${esc(s.name)}</a>`).join('') || ''}</div></div>
+        <div class="sec"><h4>Sources</h4><ul class="small">${c.src.map(s => `<li>${srcLink(s)}</li>`).join('')}</ul></div>
+        <div class="pager">${prev ? `<a class="btn" href="#${prev.id}">← ${esc(prev.name)}</a>` : '<span></span>'}${next ? `<a class="btn" href="#${next.id}">${esc(next.name)} →</a>` : '<span></span>'}</div>`;
+      mark(c.id);
+      document.title = c.name + ' · Intel Agent Toolkit explained';
+    };
+    window.addEventListener('hashchange', () => { render(); window.scrollTo({ top: 0 }); });
+    render();
+  }
+
+  /* ── shared step-through player (Flows and Solutions pages) ── */
+  function stepper(cfg) {
+    const { tabs, out, items } = cfg;
+    let f, i = 0, timer = null;
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+    const parse = () => { const [id, n] = (location.hash || '').slice(1).split('/'); f = items.find(x => x.id === id) || items[0]; i = Math.min(Math.max((parseInt(n, 10) || 1) - 1, 0), f.steps.length - 1); };
+    const go = (n, keep) => { if (!keep) stop(); i = Math.min(Math.max(n, 0), f.steps.length - 1); history.replaceState(null, '', '#' + f.id + '/' + (i + 1)); draw(); };
+    function draw() {
+      tabs.innerHTML = items.map(x => `<button type="button" role="tab" aria-selected="${x === f}" data-item="${x.id}">${cfg.tab(x)}</button>`).join('');
+      const s = f.steps[i], last = i === f.steps.length - 1;
+      out.innerHTML = cfg.head(f) + `<div class="flow">
+        <ol class="rail">${f.steps.map((x, n) => `<li class="${n === i ? 'active' : n < i ? 'done' : ''}"><button type="button" data-step="${n}" ${n === i ? 'aria-current="step"' : ''}><span class="n">${n + 1}</span><span><small>${esc(x.actor)}</small><b>${esc(x.title)}</b></span></button></li>`).join('')}</ol>
+        <div class="card step" aria-live="polite">
+          <span class="actor">Step ${i + 1} · ${esc(s.actor)}</span><h2>${esc(s.title)}</h2>
+          <p>${fmt(s.text)}</p>
+          ${s.value ? `<div class="value b-only"><strong>Why it matters:</strong> ${fmt(s.value)}</div>` : ''}
+          ${s.tech ? `<pre class="t-only"><code>${esc(s.tech)}</code></pre>` : ''}
+          <h4>Toolkit components involved</h4><div class="chips">${s.c.map(chip).join('')}</div>
+          <div class="controls">
+            <button class="btn sm" type="button" data-act="prev" ${i === 0 ? 'disabled' : ''}>← Back</button>
+            <button class="btn sm primary" type="button" data-act="next" ${last ? 'disabled' : ''}>Next →</button>
+            <button class="btn sm" type="button" data-act="play">${timer ? '❚❚ Pause' : '▶ Play through'}</button>
+            <span class="count">${i + 1} / ${f.steps.length}</span>
+          </div>
+        </div></div>`;
+      document.title = f.name + ' · Intel Agent Toolkit explained';
+    }
+    tabs.addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) { stop(); f = items.find(x => x.id === b.dataset.item); go(0); } });
+    out.addEventListener('click', e => {
+      const st = e.target.closest('[data-step]'), a = e.target.closest('[data-act]');
+      if (st) go(+st.dataset.step);
+      if (!a) return;
+      if (a.dataset.act === 'prev') go(i - 1);
+      if (a.dataset.act === 'next') go(i + 1);
+      if (a.dataset.act === 'play') {
+        if (timer) { stop(); draw(); return; }
+        if (i === f.steps.length - 1) i = -1;
+        go(i + 1, true);
+        timer = setInterval(() => { if (i >= f.steps.length - 1) { stop(); draw(); } else go(i + 1, true); }, 4500);
+        draw();
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.target.matches('input, textarea, select')) return;
+      if (e.key === 'ArrowRight') go(i + 1);
+      if (e.key === 'ArrowLeft') go(i - 1);
+    });
+    window.addEventListener('hashchange', () => { stop(); parse(); draw(); });
+    parse(); draw();
+  }
+
+  /* ── flows ── */
+  function pageFlows() {
+    const tabs = $('#flow-tabs'), out = $('#flow-root'); if (!tabs) return;
+    stepper({ tabs, out, items: D.flows,
+      tab: x => `<small>${esc(x.time)}</small>${esc(x.name)}`,
+      head: f => `<p class="lede" style="margin-bottom:20px">${esc(f.summary)}</p>` });
+  }
+
+  /* ── personas ── */
+  function pagePersonas() {
+    const el = $('#persona-root'); if (!el) return;
+    el.innerHTML = D.personas.map(p => `<article class="card persona" id="${p.id}">
+      <h3>${esc(p.name)}<span class="tag off">${esc(p.kind)}</span></h3>
+      <p class="ask">“${esc(p.asks)}”</p>
+      <h4>Cares about</h4><ul>${p.cares.map(x => `<li>${fmt(x)}</li>`).join('')}</ul>
+      <h4>What the toolkit gives them</h4><ul>${p.gets.map(x => `<li>${fmt(x)}</li>`).join('')}</ul>
+      <h4>Components to show</h4><div class="chips" style="margin-bottom:14px">${p.comps.map(chip).join('')}</div>
+      <h4>Start here</h4><div class="chips">${p.start.map(s => `<a class="btn sm" href="${s[1]}">${esc(s[0])} →</a>`).join('')}</div>
+    </article>`).join('');
+  }
+
+  /* ── solutions: summary plus the solution's own flow ── */
+  function pageSolutions() {
+    const tabs = $('#solution-tabs'), out = $('#solution-root'); if (!tabs) return;
+    stepper({ tabs, out, items: D.solutions,
+      tab: x => esc(x.name),
+      head: s => {
+        const fl = D.flows.find(f => f.id === s.flow);
+        return `<div class="grid g2 sol-head">
+          <div class="card sol">
+            <h2>${esc(s.name)}</h2><p class="lede">${esc(s.line)}</p>
+            <p class="out b-only">${fmt(s.outcome)}</p>
+            <h4>How it works on the toolkit <span class="tag pos">Suggested blueprint</span></h4><p>${fmt(s.how)}</p>
+          </div>
+          <div class="card">
+            <h4>Core components</h4><div class="chips" style="margin-bottom:12px">${s.recipe.map(chip).join('')}</div>
+            <h4>Optional hardening or scale</h4><div class="chips" style="margin-bottom:12px">${s.opt.map(chip).join('')}</div>
+            <div class="t-only"><h4>Switches to check</h4><ul class="small">${s.switches.map(x => `<li><code>${esc(x)}</code></li>`).join('')}</ul></div>
+            <h4>Who to involve</h4><div class="chips" style="margin-bottom:14px">${s.personas.map(id => { const p = D.personas.find(x => x.id === id); return `<a class="chip" href="personas.html#${p.id}">${esc(p.name)}</a>`; }).join('')}</div>
+            <a class="btn sm" href="flows.html#${fl.id}">Underlying platform flow: ${esc(fl.name)} →</a>
+          </div>
+        </div>
+        <h3 style="margin:26px 0 14px">Solution flow <span class="tag pos">Suggested blueprint</span></h3>`;
+      } });
+  }
+
+  /* ── deploy: switch table generated from the component data ── */
+  function pageDeploy() {
+    const el = $('#switch-root'); if (!el) return;
+    el.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Component</th><th>Default</th><th>Switch</th><th>File</th></tr></thead><tbody>${
+      D.components.map(c => `<tr><td><a href="components.html#${c.id}">${esc(c.name)}</a></td><td>${statusTag(c)}</td><td class="k">${esc(c.config.sw)}</td><td class="v">${esc(c.config.file)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function liveSlots() { document.querySelectorAll('[data-live]').forEach(n => { n.innerHTML = liveBtn('primary', n.dataset.live || 'Open the live environment'); }); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    chrome(); liveSlots();
+    pageIndex(); pageComponents(); pageFlows(); pagePersonas(); pageSolutions(); pageDeploy();
+    if (location.hash && !/components|flows|solutions/.test(location.pathname)) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  });
+})();

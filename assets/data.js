@@ -1,0 +1,1148 @@
+/* Intel Agent Toolkit explainer — content model.
+   Text supports `code` and **bold**. Every Intel differentiator is tagged:
+     k:'fact' = stated in the repos (s = source file)
+     k:'pos'  = positioning added for this site, not a repo claim
+   Source prefixes: at = intel/agent-toolkit, tm = intel/enterprise-ai-solutions (Toolkit Manager),
+                    inf = intel/enterprise-inference (Inference Toolkit) */
+window.ATK = (function () {
+  const meta = {
+    snapshot: 'Repos read on 29 Nov 2026: agent-toolkit @ b3a2959 (20 Nov), enterprise-ai-solutions @ 7761aee (26 Nov, v1.1.0), enterprise-inference @ 8389f47 (24 Nov).',
+    live: 'https://agentic-tools-val.dcg.ai-on-xeon.eglb.intel.com/',
+    repos: {
+      at: { name: 'intel/agent-toolkit', url: 'https://github.com/intel/agent-toolkit', blob: 'https://github.com/intel/agent-toolkit/blob/main/' },
+      tm: { name: 'intel/enterprise-ai-solutions', url: 'https://github.com/intel/enterprise-ai-solutions', blob: 'https://github.com/intel/enterprise-ai-solutions/blob/main/' },
+      inf: { name: 'intel/enterprise-inference', url: 'https://github.com/intel/enterprise-inference', blob: 'https://github.com/intel/enterprise-inference/blob/main/' }
+    }
+  };
+
+  const links = [
+    { label: 'Live validation environment', url: meta.live, note: 'Intel internal. Needs the Intel network or VPN.', primary: true },
+    { label: 'Intel Inference Microservices catalog', url: 'https://swcatalog.intel.com/developers/inference-microservices', note: 'The model images behind the default `iims` serving runtime.' },
+    { label: 'intel/agent-toolkit', url: meta.repos.at.url, note: 'Agent layer: memory, sandboxes, KubeRay, Docker Compose, docs.' },
+    { label: 'intel/enterprise-ai-solutions (Toolkit Manager)', url: meta.repos.tm.url, note: 'The installer plus the infrastructure and platform layers.' },
+    { label: 'intel/enterprise-inference (Inference Toolkit)', url: meta.repos.inf.url, note: 'Gateway, model serving, LiteLLM, Langfuse, model-manager.' },
+    { label: 'Agent Toolkit quick start', url: meta.repos.at.blob + 'docs/README.md', note: 'Deployment options and feature guides.' }
+  ];
+
+  const blocks = [
+    { id: 'gateway', n: 1, name: 'API gateway & access control', short: 'Gateway & policy', provider: 'LiteLLM · Envoy Gateway · Keycloak',
+      line: 'One governed front door for every agent, tool and application.',
+      tech: [
+        { name: "Intel AMX for the guard model", st: 'avail', note: "The content-safety guard model is served on Xeon CPU in bfloat16, on AMX-labelled nodes.", c: 'guardrails' },
+        { name: "Intel QAT at the Envoy gateway", st: 'soon', note: "Offload of TLS handshakes and encryption at the edge gateway.", c: 'edge' }
+      ] },
+    { id: 'routing', n: 2, name: 'Inference & intelligent routing', short: 'Inference & routing', provider: 'Hybrid Router · Envoy AI Gateway · Intel Inference Microservices / vLLM / OpenVINO',
+      line: 'Each request goes to the smallest capable model on the right compute.',
+      tech: [
+        { name: "Intel AMX", st: 'avail', note: "Model pods are scheduled only on nodes with the AMX label (`require_amx: true`) and serve in bfloat16.", c: 'model-manager' },
+        { name: "NRI balloon policy", st: 'avail', note: "NUMA-aware pinning of each model to its own physical cores.", c: 'nri' },
+        { name: "Speculative decoding", st: 'avail', note: "Draft-model variants in the catalog, such as `qwen3-coder-30b-specdec`.", c: 'runtimes' },
+        { name: "Intel Inference Microservices", st: 'avail', note: "Default runtime, with Intel-validated profiles per model and tensor-parallel size.", c: 'runtimes' },
+        { name: "OpenVINO Model Server", st: 'avail', note: "INT4 and INT8 models in OpenVINO IR.", c: 'runtimes' },
+        { name: "Tensor parallelism across NUMA nodes", st: 'avail', note: "One model split over 1, 2 or 4 NUMA nodes, chosen from detected topology.", c: 'runtimes' },
+        { name: "KVShrink with Intel IAA", st: 'soon', note: "KV-cache footprint reduction using IAA.", c: 'runtimes' },
+        { name: "Intel Arc GPU serving (vllm-xpu)", st: 'soon', note: "The runtime exists in the inference layer; the Agent Toolkit lists Arc deployment as not in this release.", c: 'runtimes' }
+      ] },
+    { id: 'tools', n: 3, name: 'Actions & tools', short: 'Actions & tools', provider: 'MCP · KubeRay (optional)',
+      line: 'How agents reach APIs, data and parallel compute.',
+      tech: [] },
+    { id: 'sandbox', n: 4, name: 'Code execution & sandbox', short: 'Sandbox', provider: 'Agent Sandbox · Kata Containers · OpenShell',
+      line: 'Agent-written code runs in a disposable, isolated pod or microVM.',
+      tech: [
+        { name: "Intel VT-x microVM isolation", st: 'avail', note: "Kata Containers on Firecracker or QEMU, one guest kernel per sandbox. Opt-in switch.", c: 'kata' },
+        { name: "Intel TDX", st: 'soon', note: "Confidential, hardware-isolated sandboxes.", c: 'kata' },
+        { name: "Intel IAA compression", st: 'soon', note: "Compression offload for sandbox data.", c: 'agent-sandbox' }
+      ] },
+    { id: 'memory', n: 5, name: 'Memory, state & context', short: 'Memory & state', provider: 'Redis Stack · PostgreSQL + pgvector',
+      line: 'Short-term session state and long-term semantic memory.',
+      tech: [
+        { name: "Intel IAA", st: 'soon', note: "Compression and analytics offload for the memory stores.", c: 'redis' },
+        { name: "Intel SVS (Scalable Vector Search)", st: 'avail', note: "Intel vector search as the differentiator for long-term memory.", c: 'pgvector' }
+      ] },
+    { id: 'observe', n: 6, name: 'Observability & telemetry', short: 'Observability', provider: 'Langfuse · Prometheus · Grafana · Loki · Tempo',
+      line: 'Every token, latency and agent step is captured and queryable.',
+      tech: [
+        { name: "Xeon tuning preflight", st: 'avail', note: "Checks CPU governor, transparent huge pages and NUMA topology on every node.", c: 'validate' },
+        { name: "CPU feature and pinning validation", st: 'avail', note: "Confirms the NRI policy and the AMX and AVX-512 node labels after install.", c: 'validate' }
+      ] },
+    { id: 'deploy', n: 7, name: 'Deployment & orchestration', short: 'Deploy & operate', provider: 'Toolkit Manager · Kubernetes · Helm · Docker Compose',
+      line: 'One command installs the stack in dependency order and tears it down again.',
+      tech: [
+        { name: "Node Feature Discovery labels", st: 'avail', note: "AMX and AVX-512 capabilities are labelled on every node for scheduling.", c: 'nri' },
+        { name: "Xeon kubelet CPU and NUMA tuning", st: 'avail', note: "Applied by `kubernetes_accelerator: cpu`.", c: 'nri' },
+        { name: "Intel GPU device plugin", st: 'avail', note: "Installed by the platform layer on nodes that have an Intel GPU.", c: 'platform' },
+        { name: "OpenVINO engine in Docker Compose", st: 'avail', note: "`serving_engine=openvino` for single-machine deployments.", c: 'compose' },
+        { name: "Rack-scale fabric with Intel E810 NICs", st: 'soon', note: "Documented in the repository and marked not in this release.", c: 'kubernetes' }
+      ] }
+  ];
+
+  const components = [
+    /* ───────────── 1. Gateway ───────────── */
+    {
+      id: 'litellm', name: 'LiteLLM GenAI Gateway', block: 'gateway', repo: 'inf', status: 'on',
+      tagline: 'The OpenAI-compatible front door: virtual keys, budgets, caching, guardrails and tracing.',
+      what: 'LiteLLM is the proxy every agent talks to at `https://litellm.<domain>/v1`. It checks the caller\'s virtual key, applies rate limits and budgets, screens the prompt with the content-safety guardrail, serves cached answers from Valkey, forwards to the model through the internal AI gateway, and sends a trace to Langfuse.',
+      why: 'Agents multiply callers: every agent, sandbox and tool needs its own credential, spend limit and audit trail. LiteLLM gives that per-key control behind one OpenAI-compatible API, so any framework works unchanged and local Xeon models sit beside cloud models on the same endpoint.',
+      biz: [
+        'One endpoint and one key format for every team, framework and model, which removes per-team integration work.',
+        'Spend control per agent: each virtual key carries its own model allow-list and budget.',
+        'Cloud and on-prem models are interchangeable behind the gateway, so a model choice is never a rewrite.'
+      ],
+      config: {
+        sw: 'auth_type: "litellm_vkey"', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['auth_type', '"litellm_vkey"', 'Agent Toolkit default. `"jwt"` switches to Keycloak tokens on `inference.<domain>` with no LiteLLM in the path.'],
+          ['litellm_version', 'v1.105.1', 'Non-root upstream image `ghcr.io/berriai/litellm-non_root`.'],
+          ['litellm_public_paths', '[]', 'Paths published at the gateway. Empty publishes all, so the admin UI and key API are reachable (LiteLLM keeps its own auth).'],
+          ['litellm_rate_limit_requests', '600 / Minute', 'Per client IP, enforced at the edge gateway (`litellm_rate_limit_enabled: true`).'],
+          ['litellm_cache_enabled / litellm_cache_ttl', 'true / 600', 'Response cache in Valkey, 10-minute TTL.'],
+          ['litellm_allowed_namespaces', 'gateway, litellm, agent-sandbox, ray', 'Mesh namespaces LiteLLM admits. Add your own agent namespace here.'],
+          ['litellm_allow_pod_network', '= openshell_enabled', 'Lets sandboxes outside the Istio mesh reach LiteLLM on its API port.']
+        ],
+        snippet: `# Read the master key, then mint a virtual key for an agent
+export KUBECONFIG=$PWD/env/local/kubeconfig.yaml
+MK=$(kubectl get secret litellm-master-key -n litellm \\
+      -o jsonpath='{.data.master_key}' | base64 -d)
+
+curl -s https://litellm.<domain>/v1/models -H "Authorization: Bearer $MK"
+# -> includes qwen2-5-coder-14b and hybrid-router`
+      },
+      connect: [
+        ['External API', 'https://litellm.<base_domain_name>/v1'],
+        ['In-cluster service', 'litellm.litellm.svc:4000'],
+        ['Master key', 'Secret litellm-master-key in namespace litellm'],
+        ['Docker Compose', 'http://localhost:4000 (UI at /ui)']
+      ],
+      intel: [
+        { k: 'fact', t: 'The Agent Toolkit selects LiteLLM mode by default so that virtual keys, the guardrail, Langfuse tracing and the OpenShell provider all work out of the box.', s: 'at:config.yaml' },
+        { k: 'fact', t: 'Supported model APIs behind the gateway: OpenAI, Anthropic Claude, Google Gemini, SambaNova, and local models via vLLM or SGLang.', s: 'at:README.md' },
+        { k: 'pos', t: 'The gateway is a CPU workload. Putting it on the same Xeon nodes as the models keeps authentication, policy and routing next to inference with no accelerator involved.' }
+      ],
+      swap: 'Set `auth_type: "jwt"` to drop LiteLLM and use Keycloak JWTs on the Envoy gateway directly. Any OpenAI-compatible gateway can front the same model endpoints.',
+      notes: ['Use the master key only for administration. Give agents and applications a virtual key.'],
+      src: ['at:config.yaml', 'inf:docs/reference/request-flow.md', 'tm:docs/getting-started/agent-toolkit.md']
+    },
+    {
+      id: 'edge', name: 'Envoy Gateway (edge)', block: 'gateway', repo: 'tm', status: 'on',
+      tagline: 'TLS termination and deny-by-default access at the cluster edge.',
+      what: '`eg-gateway` is the only component with an external IP. It terminates TLS, routes by hostname (`litellm.`, `langfuse.`, `grafana.`, `keycloak.`) and enforces a deny-by-default `SecurityPolicy`: a route without its own policy needs a Keycloak token.',
+      why: 'A single hardened entry point is simpler to audit than a load balancer per service. Kubernetes Gateway API also makes tenant, version and canary routing a `kubectl apply`, not a stack change.',
+      biz: [
+        'One public surface to secure, certify and monitor.',
+        'New tenants or applications are added with routing rules, not new infrastructure.'
+      ],
+      config: {
+        sw: 'always installed', file: 'env/<name>/global_config.yaml',
+        rows: [
+          ['base_domain_name', '"inteltoolkits.ai"', 'Root of every URL the stack publishes.'],
+          ['routing_mode', '"subdomain"', '`subdomain` gives a host per service; `path` puts apps on one origin.'],
+          ['gateway_tls_mode', '"selfsigned"', '`custom` takes your certificate, key and optional CA file.'],
+          ['gateway_request_timeout', '"600s"', 'Raised from Envoy\'s 15s default, which is too short for LLM responses.'],
+          ['metallb_ip_range', 'auto-detected', 'LoadBalancer address range on bare metal.']
+        ],
+        snippet: `# global_config.yaml
+base_domain_name: "ai.example.com"
+gateway_tls_mode: "custom"
+gateway_tls_cert_file: "/path/to/cert.pem"
+gateway_tls_key_file:  "/path/to/key.pem"`
+      },
+      connect: [['Gateway', 'Gateway/eg-gateway in envoy-gateway-system'], ['Self-signed CA', 'env/<name>/logs/toolkit-manager-ca.crt']],
+      intel: [
+        { k: 'fact', t: 'MetalLB assigns the gateway an external IP from real node addresses, so the stack runs on bare-metal Xeon servers without a cloud load balancer.', s: 'tm:docs/overview/meet.md' },
+        { k: 'pos', t: 'Bare-metal ingress is what makes a fully on-premises or air-gapped deployment practical.' }
+      ],
+      swap: 'On a cluster you already run, set `metallb_enabled: false` and `cert_manager_enabled: false` to keep your own load balancer and certificates.',
+      notes: ['The certificate must cover every subdomain in use: `litellm.`, `langfuse.`, and `vllm-sr.` if the semantic router dashboard is on.'],
+      src: ['tm:configs/defaults/global_config.yaml', 'inf:docs/reference/request-flow.md', 'at:docs/prerequisites.md']
+    },
+    {
+      id: 'keycloak', name: 'Keycloak & the agent realm', block: 'gateway', repo: 'tm', status: 'on',
+      tagline: 'Identity for people and services, with a dedicated realm for agents.',
+      what: 'Keycloak is the OIDC provider for the platform. People sign in to Grafana, Langfuse and Headlamp through it. The Agent Toolkit adds its own realm, `agent-toolkit`, through the `keycloak_agent_config` role.',
+      why: 'Enterprises already run OIDC. Keeping human sign-in on a standard identity provider, separate from the API keys agents use, gives clean separation of who administers the platform and what each agent may call.',
+      biz: [
+        'Single sign-on across every operations console.',
+        'Plugs into existing enterprise identity instead of creating another user store.'
+      ],
+      config: {
+        sw: 'keycloak_agent_config_enabled', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['keycloak_agent_realm', '"agent-toolkit"', 'Realm created for the agent layer.'],
+          ['keycloak_agent_config_enabled', 'on', 'Default follows `keycloak_enabled`; in LiteLLM mode set `keycloak_enabled: true` for the realm.'],
+          ['openshell_oidc_issuer', '""', 'Optional: point OpenShell user login at a Keycloak realm URL.'],
+          ['keycloak_platform_bootstrap_admin_mfa', 'optional', 'Makes `platform-admin` enrol OTP at first login.']
+        ],
+        snippet: `# First platform admin (temporary password, changed at first login)
+kubectl -n keycloak get secret platform-bootstrap-admin \\
+  -o jsonpath='{.data.value}' | base64 -d`
+      },
+      connect: [['Console', 'https://keycloak.<base_domain_name>'], ['Realms', 'platform (operators), inference (API clients), agent-toolkit (agents)']],
+      intel: [
+        { k: 'fact', t: 'Members of `platform-admins` become Grafana Admins; every other user is a Viewer, re-evaluated at each login.', s: 'tm:docs/configuration/observability.md' },
+        { k: 'pos', t: 'No Intel-specific tuning here. The value is that identity arrives pre-wired to the gateway and consoles.' }
+      ],
+      swap: 'Bring your own OIDC provider for OpenShell login, or run API access entirely on LiteLLM virtual keys.',
+      notes: ['A Keycloak JWT expires after 15 minutes by default, so long-running agents are easier with a LiteLLM virtual key.'],
+      src: ['at:roles/keycloak_agent_config/defaults/main.yaml', 'at:components.yaml', 'tm:docs/reference/architecture.md']
+    },
+    {
+      id: 'guardrails', name: 'Content-safety guardrail', block: 'gateway', repo: 'inf', status: 'on',
+      tagline: 'A small guard model screens every chat request before it reaches the main model.',
+      what: 'With LiteLLM on, a `content_safety` guardrail runs on LiteLLM\'s `pre_call` hook. It sends the prompt to a dedicated guard model, `Qwen/Qwen3Guard-Gen-0.6B`, served by its own lightweight CPU vLLM instance. Unsafe requests stop at the gateway.',
+      why: 'Autonomous agents generate their own prompts, so screening has to be enforced centrally and cannot rely on each application. Running the guard on-prem keeps screened content inside the perimeter.',
+      biz: [
+        'Policy is enforced once, at the gateway, for every agent and team.',
+        'Fail-closed design: an outage or a format change in the guard never silently disables moderation.',
+        'Prompts being screened never leave your infrastructure.'
+      ],
+      config: {
+        sw: 'guardrails_enabled', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['guardrails_enabled', 'on with LiteLLM', '`false` skips the guard model and the registration.'],
+          ['guardrail_model', '"qwen3guard"', 'Catalog name of the guard model. The registered guardrail keeps the name `content_safety` whatever model is behind it.'],
+          ['guard_block_on_controversial', 'false', 'Also block the advisory `Controversial` label. Off because it rejects a lot of legitimate traffic.'],
+          ['guard_max_tokens', '32', 'Verdicts are a few tokens; a larger cap only lengthens the blocking hook.'],
+          ['guard_timeout', '60', 'Seconds. LiteLLM clamps this to 60.'],
+          ['guardrail_service_url', 'derived', 'Override to screen against an OpenAI-compatible guard elsewhere.']
+        ],
+        snippet: `# A blocked request is an HTTP 500 with the reason in error.message:
+# "Custom code guardrail execution failed: Blocked by the
+#  content-safety guardrail: unsafe content (categories: ...)"
+
+# Check guard and served model have the same context window
+kubectl exec -n llm-inference deploy/qwen3guard-kserve -c main -- \\
+  python3 -c "import json,urllib.request; print([m['max_model_len'] for m in \\
+  json.load(urllib.request.urlopen('http://localhost:8000/v1/models'))['data']])"`
+      },
+      connect: [['Guard model', 'qwen3guard in namespace llm-inference'], ['Registration', 'LiteLLM /guardrails API, stored in the LiteLLM database']],
+      intel: [
+        { k: 'fact', t: 'The guard model runs on CPU as a second vLLM release, sized from the node topology the same way the served models are.', s: 'at:docs/guardrails.md' },
+        { k: 'fact', t: 'Guard and default model are paired at the same 32,768-token context window, so the guard does not become a hidden request-size ceiling.', s: 'at:docs/guardrails.md' },
+        { k: 'pos', t: 'A 0.6B-parameter guard model is a natural CPU workload: safety screening adds no accelerator cost.' }
+      ],
+      swap: 'Point `guardrail_service_url` at any OpenAI-compatible guard, or disable it and use your own moderation layer.',
+      notes: [
+        'Requests are blocked when the guard is unreachable, returns non-2xx, the prompt exceeds its context window, or the verdict cannot be parsed.',
+        'Clients must read `error.message` to distinguish a block from a server fault, because the block is returned as HTTP 500.'
+      ],
+      src: ['at:docs/guardrails.md', 'inf:docs/configuration/guardrails.md']
+    },
+
+    /* ───────────── 2. Inference & routing ───────────── */
+    {
+      id: 'hybrid-router', name: 'Hybrid Router', block: 'routing', repo: 'inf', status: 'on',
+      tagline: 'One virtual model that picks the smallest capable real model, and learns which is fastest.',
+      what: 'Clients call the model name `hybrid-router`. A rules-based classifier scores the prompt and assigns a tier (SIMPLE, MEDIUM, COMPLEX, REASONING). Within the tier, a multi-armed bandit chooses among candidate models and learns from each response\'s time per token.',
+      why: 'Sending everything to a large model is slow and costly; sending everything to a small one fails hard prompts. Agents produce a mix of trivial and difficult calls in one task, so routing per request is where the savings are.',
+      biz: [
+        'Lower average latency and cost with no client changes: callers keep one model name.',
+        'The router adapts on its own as models are added or load shifts.',
+        'Expensive capacity, cloud or GPU, is reserved for the prompts that need it.'
+      ],
+      config: {
+        sw: 'hybrid_router_enabled: true', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['bandit', 'thompson', '`thompson`, `ucb` or `epsilon_greedy`.'],
+          ['tier_candidates', 'default model for every tier', 'Map of tier to the real models allowed in it.'],
+          ['tier_boundaries', '0.15 / 0.35 / 0.60', 'Score cut-offs between SIMPLE, MEDIUM, COMPLEX and REASONING.'],
+          ['target_tpt', '1.0', 'Target time per token; midpoint of the reward curve.'],
+          ['quality_weight', '0.0', 'Blend of quality score against efficiency. 0 is pure efficiency.'],
+          ['hybrid_router_default_model', 'required if no tiers', 'Fallback model.']
+        ],
+        snippet: `model_list:
+  - model_name: hybrid-router            # what clients call
+    litellm_params:
+      model: auto_router/hybrid_router
+      hybrid_router_default_model: llama-3-1-8b
+      hybrid_router_config:
+        bandit: thompson
+        tier_candidates:
+          SIMPLE:    [llama-3-1-8b, qwen3-coder-30b]
+          MEDIUM:    [llama-3-1-8b, qwen3-coder-30b]
+          COMPLEX:   [qwen3-coder-30b]
+          REASONING: [qwen3-coder-30b]`
+      },
+      connect: [['Call it', 'POST /v1/chat/completions with "model": "hybrid-router"'], ['Watch it', 'kubectl logs -n litellm deploy/litellm -c litellm -f']],
+      intel: [
+        { k: 'fact', t: 'Mounted into the stock LiteLLM image from a ConfigMap and activated by a callback. No image rebuild.', s: 'at:docs/hybrid-router.md' },
+        { k: 'fact', t: 'Classification uses rules only (token count, keyword hits, multi-step patterns), so routing adds no extra model call.', s: 'at:docs/hybrid-router.md' },
+        { k: 'fact', t: 'The README positions routing as reasoning to GPU or cloud endpoints, and execution, encoding and coordination to CPU on Xeon.', s: 'at:README.md' },
+        { k: 'pos', t: 'This is the mechanism behind the "CPU by default, GPU on demand" cost story: tiers can map small models on Xeon and large models elsewhere.' }
+      ],
+      swap: 'Set `hybrid_router_enabled: false` for a stock LiteLLM proxy, or use the vLLM Semantic Router for embedding-based routing instead.',
+      notes: ['Only traffic addressed to the virtual model is intercepted. Requests naming a real model are untouched.', 'A tier with one candidate skips the bandit and routes directly.'],
+      src: ['at:docs/hybrid-router.md', 'inf:docs/configuration/hybrid-router.md']
+    },
+    {
+      id: 'vllm-sr', name: 'vLLM Semantic Router', block: 'routing', repo: 'inf', status: 'off',
+      tagline: 'Opt-in routing by meaning: embeddings classify the prompt, rules pick the model.',
+      what: 'An optional router reached as the model `vllm-sr/auto`. It extracts semantic signals from the prompt by embedding similarity, then evaluates prioritised decisions (for example a coding route and a reasoning route) to choose a backend across local and remote models.',
+      why: 'Where the Hybrid Router judges difficulty, the Semantic Router judges topic. It suits estates with specialist models, such as a coder model and a general model.',
+      biz: [
+        'Specialist models get the work they are best at without clients knowing which model exists.',
+        'Routing rules are declarative and visible in a dashboard.'
+      ],
+      config: {
+        sw: 'vllm_sr_enabled: true', file: 'env/<name>/config.inference.yaml',
+        rows: [
+          ['vllm_sr_enabled', 'false', 'Opt-in. Requires the Envoy AI Gateway provider.'],
+          ['vllm_sr_litellm_model_name', '"vllm-sr/auto"', 'Client-facing model name in LiteLLM.'],
+          ['vllm_sr_route_models', 'discovered', 'Models the router may pick from.'],
+          ['vllm_sr_dashboard_enabled', 'true', 'Dashboard on `vllm-sr.<base_domain_name>`.']
+        ],
+        snippet: `routing:
+  signals:
+    embeddings:
+      - name: coding_tasks
+        threshold: 0.72
+        candidates: ["write code", "implement function", "debug this"]
+  decisions:
+    - name: coding-route
+      priority: 10              # lower number wins
+      rules: { operator: AND, conditions: [{ type: embedding, name: coding_tasks }] }
+      modelRefs: [{ model: qwen2-5-coder-14b, use_reasoning: false }]`
+      },
+      connect: [['Call it', '"model": "vllm-sr/auto" through LiteLLM'], ['Dashboard', 'https://vllm-sr.<base_domain_name>/'], ['Credentials', 'Secret vllm-sr-dashboard in vllm-semantic-router-system']],
+      intel: [
+        { k: 'fact', t: 'Model backends are discovered from the cluster at deploy time, so newly served models become routable without hand-editing.', s: 'at:docs/vllm-semantic-router.md' },
+        { k: 'pos', t: 'Embedding classification is a small CPU inference job, well suited to spare Xeon cores.' }
+      ],
+      swap: 'Leave it off and use the Hybrid Router, or call models by name.',
+      notes: ['The dashboard needs its own DNS name and a certificate SAN.', 'Raise `fs.inotify.max_user_instances` on nodes, or the router loses config hot-reload.'],
+      src: ['at:docs/vllm-semantic-router.md', 'inf:config.yaml']
+    },
+    {
+      id: 'ai-gateway', name: 'Envoy AI Gateway & KServe', block: 'routing', repo: 'inf', status: 'on',
+      tagline: 'The internal model router: picks the model from the request, then the best replica.',
+      what: '`ai-gateway` is an internal-only gateway. It reads `"model"` from the JSON body, matches the route `model-manager` created for that model, and for LLMs asks the KServe endpoint picker (EPP) which replica to use based on queue depth, KV-cache use and load. KServe owns the model lifecycle through `LLMInferenceService` resources.',
+      why: 'Model-aware load balancing matters more for LLMs than round robin: a replica with a warm KV cache or a short queue answers sooner. Keeping this internal means clients can never bypass the policy gateway.',
+      biz: [
+        'Better use of the same hardware, because requests land on the replica that can answer fastest.',
+        'Models are added and removed without touching client configuration.'
+      ],
+      config: {
+        sw: 'ai_gateway_provider: "envoy"', file: 'env/<name>/config.inference.yaml',
+        rows: [
+          ['ai_gateway_provider', '"envoy"', '`agentgateway` is the alternative provider.'],
+          ['kserve_deploy_mode', '"Standard"', '`Standard` or `Knative`.'],
+          ['--routing (per model)', 'epp for LLMs', '`epp`, `direct` (default for embedding and rerank) or `aigateway`.'],
+          ['llm_services_namespace', '"llm-inference"', 'Where models and the `ai-gateway` Gateway live.']
+        ],
+        snippet: `# In-cluster base URL of a served model
+http://ai-gateway.envoy-gateway-system.svc.cluster.local/llm-inference/<model>/v1
+
+kubectl get llminferenceservices,inferenceservices -n llm-inference`
+      },
+      connect: [['Gateway', 'Gateway/ai-gateway in llm-inference (ClusterIP only)'], ['Service', 'ai-gateway.envoy-gateway-system.svc:80']],
+      intel: [
+        { k: 'fact', t: 'In LiteLLM mode `inference.<domain>` is not published, so nothing can reach a model without passing the key check and guardrail.', s: 'inf:docs/reference/request-flow.md' },
+        { k: 'pos', t: 'Replica-aware scheduling compounds with NUMA pinning: each replica is predictable, and the picker chooses between predictable replicas.' }
+      ],
+      swap: 'On OpenShift neither AI gateway is installed; models are published through the OpenShift AI inference Gateway.',
+      notes: [],
+      src: ['inf:docs/reference/request-flow.md', 'inf:components.yaml', 'inf:config.yaml']
+    },
+    {
+      id: 'runtimes', name: 'Model serving runtimes', block: 'routing', repo: 'inf', status: 'on',
+      tagline: 'Intel Inference Microservices by default, with vLLM and OpenVINO Model Server alongside.',
+      what: 'A runtime is the engine that serves a model. Five ship: Intel Inference Microservices (`iims`, the default), upstream vLLM on CPU, OpenVINO Model Server, vLLM for Intel Arc Pro B-Series GPUs (`vllm-xpu`) and vLLM for NVIDIA GPUs (`vllm-cuda`). The Agent Toolkit deploys `qwen2-5-coder-14b` on install so agents have a tool-calling model immediately.',
+      why: 'Choosing an engine and tuning it per model is where CPU inference projects lose weeks. Shipping Intel-validated profiles per model and per tensor-parallel size turns that into a catalog lookup.',
+      biz: [
+        'No GPU is required to stand up a working agent stack, which removes the longest procurement lead time.',
+        'Validated profiles replace per-model tuning work.',
+        'GPU and cloud models can be added to the same gateway later for reasoning-heavy tasks.'
+      ],
+      config: {
+        sw: 'llm_services_autodeploy_models', file: 'env/<name>/config.agent-toolkit.yaml and env/<name>/models.yaml',
+        rows: [
+          ['llm_services_autodeploy_models', '["qwen2-5-coder-14b"]', 'Models deployed on install. `[]` installs without a chat model.'],
+          ['runtime (per model)', 'iims', '`iims`, `vllm`, `openvino`, `vllm-xpu`, `vllm-cuda`; or `--server` at deploy.'],
+          ['--tensor-parallel-size', 'per model', 'Splits a model across N NUMA nodes. Auto-selected as 1, 2 or 4 from detected topology.'],
+          ['VLLM_CPU_KVCACHE_SPACE', 'per category', 'KV cache in GB per replica. More means longer context or more concurrency, at the cost of memory.'],
+          ['--tool-call-parser', 'per family', '`llama3_json`, `hermes`, `qwen3_xml`, `gemma4`. Must match the model for agents to call tools.'],
+          ['draft_model_id', 'optional', 'Draft model for speculative decoding, as a separate `-specdec` catalog entry.']
+        ],
+        snippet: `runtimes:
+  iims:
+    image: "docker.io/intel/inference-xeon-base:0.1.0"
+    categories:
+      llm:    { args: [--max-model-len, auto], defaults: { cpu: 8, memory: "32Gi", kv_cache_gb: 16 } }
+      embed:  { defaults: { cpu: 6, memory: "8Gi", kv_cache_gb: 2 } }
+
+# Per-model Intel image, when one exists:
+#   image: intel/inference-xeon-qwen-qwen3-4b:0.1.0`
+      },
+      connect: [['Models', 'namespace llm-inference'], ['Catalog', 'env/<name>/models.yaml'], ['Intel model images', 'swcatalog.intel.com/developers/inference-microservices']],
+      intel: [
+        { k: 'fact', t: 'Intel Inference Microservices is the default runtime: a launcher that selects an Intel-validated vLLM profile for the model, with a separate profile per tensor-parallel size (for example `vllm-xeon-bf16-tp2`).', s: 'inf:docs/configuration/runtimes.md' },
+        { k: 'fact', t: 'The upstream vLLM CPU runtime is described with NUMA auto-bind, AMX kernels, prefix caching and chunked prefill.', s: 'inf:docs/configuration/runtimes.md' },
+        { k: 'fact', t: 'OpenVINO Model Server serves INT4 and INT8 models in OpenVINO IR. Pre-converted `OpenVINO/*` repositories start in minutes on a fraction of the memory.', s: 'at:docker/README.md' },
+        { k: 'fact', t: 'Models are served in bfloat16, and the documented footprints cover 8B to 35B models on CPU, for example about 214 GiB for Qwen2.5-Coder-14B at TP=4.', s: 'at:docs/xeon-model-configuration.md' },
+        { k: 'pos', t: 'AMX accelerates the bf16 matrix maths these profiles use, which is why 4th Gen Xeon and later is the practical floor for this stack.' }
+      ],
+      swap: 'Pick another runtime per model, add cloud providers in LiteLLM, or bring any OpenAI-compatible server.',
+      notes: [
+        'Memory matters more than cores: plan 128 GiB for a TP=1 or TP=2 model pod and 256 GiB for TP=4 and above.',
+        'The agent-toolkit release notes list Intel Arc (XPU) deployment as not in this release, although the inference layer carries a `vllm-xpu` runtime.',
+        'Gated repositories such as Llama need a Hugging Face token.'
+      ],
+      src: ['inf:docs/configuration/runtimes.md', 'at:docs/xeon-model-configuration.md', 'inf:model_manager/models.yaml', 'at:docker/README.md']
+    },
+    {
+      id: 'model-manager', name: 'model-manager & the model catalog', block: 'routing', repo: 'inf', status: 'on',
+      tagline: 'From a Hugging Face ID to a live, pinned, routed endpoint with one command.',
+      what: '`./model-manager deploy <name>` downloads weights to shared storage, sizes CPU and memory, chooses the NUMA placement, renders the KServe resource and creates the gateway route. The catalog `env/<name>/models.yaml` holds each model\'s runtime, arguments and sizing.',
+      why: 'Serving a model on Kubernetes normally means hand-written manifests, manual core pinning and gateway wiring for every model. Making it a catalog entry lets a platform team offer models as a service.',
+      biz: [
+        'Adding a model is an operations task measured in minutes, not an engineering project.',
+        'Sizing mistakes are caught by a pre-flight check before anything is scheduled.'
+      ],
+      config: {
+        sw: './model-manager deploy <name>', file: 'env/<name>/models.yaml',
+        rows: [
+          ['cpu', 'number or auto', '`auto` takes the free physical cores of one NUMA node per TP rank.'],
+          ['memory', 'category default or auto', '`auto` sizes from the model\'s weights and KV cache.'],
+          ['require_amx', 'true', 'Schedules CPU model pods only on nodes with the AMX label.'],
+          ['autoscaling', 'optional', '`{min_replicas, max_replicas, scale_target}` with KEDA.'],
+          ['chat_template_file', 'per model', 'Jinja template when the model\'s own does not produce the tool-call format.']
+        ],
+        snippet: `./model-manager deploy qwen3-coder-30b --wait
+./model-manager deploy llama-3-1-8b --tp 1 --cpu 32
+./model-manager list
+./model-manager undeploy qwen3-coder-30b`
+      },
+      connect: [['CLI', './model-manager from the Toolkit Manager checkout'], ['Catalog', 'env/<name>/models.yaml']],
+      intel: [
+        { k: 'fact', t: 'The catalog default `require_amx: true` becomes a required node-affinity rule on the NFD label `cpu-cpuid.AMXBF16`, keeping model pods off nodes without Intel AMX.', s: 'inf:docs/reference/cpu-pinning.md' },
+        { k: 'fact', t: '`cpu: auto` sizes a model to one NUMA node per tensor-parallel rank, on the smallest schedulable node.', s: 'at:docs/xeon-model-configuration.md' },
+        { k: 'fact', t: 'The catalog includes Intel-specific entries (`iim-*`), speculative-decoding variants and OpenVINO INT4 models.', s: 'inf:model_manager/models.yaml' },
+        { k: 'pos', t: 'This encodes Xeon tuning know-how (NUMA, AMX, TP) as defaults, so customers do not need a performance engineer to get good tokens per second.' }
+      ],
+      swap: 'Any model on Hugging Face can be added as a catalog entry; unmatched models fall back to a generic, untuned profile.',
+      notes: ['Keep `cpu` a multiple of the tensor-parallel size and within one socket.', 'On a single-NUMA node, `cpu: auto` on the default model leaves no cores for a second model; set an explicit `cpu`.'],
+      src: ['at:docs/xeon-model-configuration.md', 'inf:docs/reference/cpu-pinning.md', 'inf:model_manager/models.yaml']
+    },
+    {
+      id: 'nri', name: 'NRI CPU balloons & feature discovery', block: 'routing', repo: 'tm', status: 'on',
+      tagline: 'Pins each model to its own physical cores on one NUMA node.',
+      what: 'The NRI balloons policy declares named CPU pools per node, one per tensor-parallel size, plus an elastic `reserved` pool for everything else. When a model container starts it is pinned to a balloon\'s cpuset. Node Feature Discovery labels nodes with CPU capabilities such as AMX.',
+      why: 'CPU inference is memory-bound. Threads that drift across NUMA domains pay for every remote memory access, which shows up directly as fewer tokens per second. Pinning removes that variance.',
+      biz: [
+        'Predictable latency for agents, because platform services cannot steal model cores.',
+        'More throughput from servers already owned, with no new hardware.'
+      ],
+      config: {
+        sw: 'kubernetes_cpu_policy: "nri-balloons"', file: 'env/<name>/global_config.yaml',
+        rows: [
+          ['kubernetes_cpu_policy', '"nri-balloons"', 'Also `kubelet-static` or `best-effort`. Must match how the cluster was installed.'],
+          ['kubernetes_accelerator', '"cpu"', 'Applies the kubelet CPU and NUMA tuning for Xeon.'],
+          ['nri_deployment_profile', '"siblings"', 'Reserved-CPU sizing: `siblings`, `minimal` (8), `standard` (12), `observability` (16), `full` (20).'],
+          ['nri_reserved_cpu_list', '""', 'Explicit cpuset for system pods; only on homogeneous clusters.']
+        ],
+        snippet: `kubectl -n kube-system get ds nri-resource-policy-balloons
+kubectl -n kube-system get balloonspolicy
+kubectl get nodes -L feature.node.kubernetes.io/cpu-cpuid.AMXBF16`
+      },
+      connect: [['Policy', 'BalloonsPolicy per node in kube-system'], ['Balloon types', 'model-balloon-tp1, -tp2, -tp4, -tp8, reserved']],
+      intel: [
+        { k: 'fact', t: 'With the default `siblings` profile the second hyperthread of every physical core goes to the reserved pool, so model balloons get physical cores only.', s: 'tm:docs/configuration/nri-cpu-balloons.md' },
+        { k: 'fact', t: 'Verified live in the docs: a TP=1 pod requesting 8 CPUs was pinned to cpuset 0-7 while siblings 172-179 stayed reserved.', s: 'tm:docs/configuration/nri-cpu-balloons.md' },
+        { k: 'fact', t: 'The infrastructure core lists NUMA tuning, firmware, drivers and AMX enabled as the Xeon configuration.', s: 'at:README.md' },
+        { k: 'pos', t: 'This is the clearest Intel differentiator in the stack: it is specific to multi-socket Xeon topology and is what makes CPU inference consistent enough for production.' }
+      ],
+      swap: '`kubelet-static` uses the kubelet CPU manager instead; `best-effort` disables pinning.',
+      notes: ['The preflight warns when the CPU governor is not `performance` or THP is `always`.'],
+      src: ['tm:docs/configuration/nri-cpu-balloons.md', 'inf:docs/reference/cpu-pinning.md', 'at:docs/validate-stack.md']
+    },
+
+    /* ───────────── 3. Actions & tools ───────────── */
+    {
+      id: 'mcp', name: 'MCP & tool integration', block: 'tools', repo: 'at', status: 'byo',
+      tagline: 'The governed path from agents to APIs, data and services.',
+      what: 'The architecture names Model Context Protocol servers and ETL or ingestion services as the tools block. In the repositories as read, no MCP server is deployed by an installer role: you run your own MCP servers as workloads in the cluster and they use the stack\'s gateway, memory and sandbox. MCP hosts such as IDE assistants connect by setting the gateway as their OpenAI-compatible endpoint.',
+      why: 'MCP is the emerging standard for exposing tools to agents, so teams can register domain tools without changing the core stack. Running tool servers inside the cluster puts them under the same mesh, network policy and identity as everything else.',
+      biz: [
+        'Domain teams add tools without waiting on the platform team.',
+        'Tool calls inherit the platform\'s network policy, mTLS and audit trail.'
+      ],
+      config: {
+        sw: 'bring your own', file: 'your agent namespace',
+        rows: [
+          ['Namespace label', 'istio.io/dataplane-mode=ambient', 'Puts your tool servers in the mesh so they can reach shared backends.'],
+          ['litellm_allowed_namespaces', 'add yours', 'Admits your namespace at LiteLLM.'],
+          ['Endpoint for MCP hosts', 'https://litellm.<domain>/v1', 'With a LiteLLM virtual key.']
+        ],
+        snippet: `# Any MCP host with a custom OpenAI-compatible endpoint
+Base URL: https://litellm.<base_domain_name>/v1
+API Key:  <LiteLLM virtual key>`
+      },
+      connect: [['Model endpoint', 'https://litellm.<base_domain_name>/v1'], ['Shared backends', 'Redis, pgvector, sandbox router, Ray (see each component)']],
+      intel: [
+        { k: 'fact', t: 'The README lists the default provider for this block as "Intel MCP (Model Context Protocol) · ETL / Ingestion Services".', s: 'at:README.md' },
+        { k: 'fact', t: 'The integration guide documents MCP hosts connecting through the gateway endpoint.', s: 'tm:docs/reference/integration.md' },
+        { k: 'pos', t: 'Tool servers are I/O-bound CPU services. They scale with core count, which is the Xeon control-plane argument in its simplest form.' }
+      ],
+      swap: 'Any MCP server, function-calling tool or framework-native tool works, since the contract is the OpenAI-compatible API.',
+      notes: ['Treat MCP server templates as a roadmap or bring-your-own item until a role ships. Verify against the current repository before promising it.'],
+      src: ['at:README.md', 'tm:docs/reference/integration.md']
+    },
+    {
+      id: 'kuberay', name: 'KubeRay', block: 'tools', repo: 'at', status: 'off',
+      tagline: 'Optional distributed compute for parallel tool calls and batch work.',
+      what: 'KubeRay deploys the Ray operator and a `RayCluster`: a head pod that schedules and autoscaled worker pods that execute. Agents connect with the Ray client and fan tasks out across cores.',
+      why: 'An agent that calls ten tools in sequence is slow. Ray lets Python agents run those calls in parallel and keep stateful actors, without the team building a job system.',
+      biz: [
+        'Shorter end-to-end task time for research, ingestion and evaluation agents.',
+        'Workers scale between a floor and a ceiling, so idle capacity is released.'
+      ],
+      config: {
+        sw: 'kuberay_enabled: true', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['kuberay_enabled', 'false', 'Opt-in.'],
+          ['kuberay_namespace', '"ray-system"', 'All Ray resources.'],
+          ['kuberay_operator_version', '"1.3.0"', 'Operator pin.'],
+          ['kuberay_ray_image', 'rayproject/ray:2.40.0-py312', 'Must match the `ray[default]` version clients use.'],
+          ['kuberay_worker_replicas / min / max', '2 / 1 / 4', 'Initial count and autoscaler bounds.'],
+          ['kuberay_worker_cpu_limit / memory_limit', '2 / 4Gi', 'Medium profile. Heavy: 8 CPU, 16Gi.']
+        ],
+        snippet: `import ray
+ray.init("ray://ray-cluster-head-svc.ray-system.svc.cluster.local:10001")
+print(ray.cluster_resources())`
+      },
+      connect: [['Ray client', 'ray://ray-cluster-head-svc.ray-system.svc.cluster.local:10001'], ['Dashboard', 'http://ray-cluster-head-svc.ray-system.svc.cluster.local:8265']],
+      intel: [
+        { k: 'fact', t: 'The README names KubeRay as the multi-node option "for Parallel Tool Calling".', s: 'at:README.md' },
+        { k: 'fact', t: 'The head pod runs with `num-cpus=0`, so all user tasks land on workers.', s: 'at:docs/kuberay.md' },
+        { k: 'pos', t: 'Parallel tool execution is core-count-bound. High-core-count Xeon nodes turn directly into more concurrent agent actions.' }
+      ],
+      swap: 'Use your framework\'s own concurrency, or any job system you already operate.',
+      notes: [],
+      src: ['at:docs/kuberay.md', 'at:docs/backend-connection-reference.md', 'at:config.yaml']
+    },
+
+    /* ───────────── 4. Sandbox ───────────── */
+    {
+      id: 'agent-sandbox', name: 'Agent Sandbox', block: 'sandbox', repo: 'at', status: 'on',
+      tagline: 'Disposable Kubernetes pods where agents run the code they write.',
+      what: 'Based on `kubernetes-sigs/agent-sandbox`. An agent calls the sandbox router; the controller hands it a pod from a warm pool, built from a `SandboxTemplate`. The pod has its own filesystem, network namespace and process tree and exposes `POST /execute`. A default pool of five Python sandboxes is ready after install.',
+      why: 'Coding and data agents must execute generated code, and that code cannot be trusted. A Kubernetes-native sandbox reuses the cluster\'s scheduling, quotas and network policy, and warm pools remove the cold-start delay.',
+      biz: [
+        'Agents can act, not only answer, without putting production systems at risk.',
+        'Blast radius is one disposable pod with capped CPU and memory.',
+        'Client applications need no Kubernetes permissions of their own.'
+      ],
+      config: {
+        sw: 'agent_sandbox_enabled: true', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['agent_sandbox_enabled', 'true', 'On by default.'],
+          ['agent_sandbox_version', '"v1.0.10"', 'Controller, router and runtime image tag. The SDK must match.'],
+          ['agent_sandbox_namespace', '"agent-sandbox-system"', 'Fixed: upstream manifests and templates use it.'],
+          ['agent_sandbox_python_warm_pool_size', '5', 'Pool `python-pool`.'],
+          ['Template resources', '250m / 256Mi to 1 CPU / 1Gi', 'Per sandbox, non-root, all capabilities dropped.']
+        ],
+        snippet: `# pip install k8s-agent-sandbox==1.0.10
+sandbox = client.create_sandbox(warmpool="python-pool",
+                                namespace="agent-sandbox-system")
+sandbox.connector.session.headers["Authorization"] = f"Bearer {token}"
+try:
+    print(sandbox.commands.run("python3 --version").stdout)
+finally:
+    sandbox.terminate()`
+      },
+      connect: [['Router', 'sandbox-router-svc.agent-sandbox-system.svc.cluster.local:8080'], ['Auth', 'Any Kubernetes ServiceAccount token (401 otherwise)'], ['Runtime API', 'POST /execute on :8888 returns stdout, stderr, exit_code']],
+      intel: [
+        { k: 'fact', t: 'Sandbox code reaches public addresses only. Private ranges, the node, the Kubernetes API and cluster services are blocked.', s: 'at:docs/agent-sandbox.md' },
+        { k: 'fact', t: 'All images come from published registries; there are no local builds.', s: 'at:docs/agent-sandbox.md' },
+        { k: 'pos', t: 'Sandboxes are short-lived, bursty CPU workloads. Density of sandboxes per node is a core-count and memory question, which favours Xeon.' }
+      ],
+      swap: 'Add your own `SandboxTemplate` and warm pool for Node.js, R or Java; any image exposing the same `/execute` API works.',
+      notes: ['Sandboxes resolve through public DNS and get no proxy settings, so on a network that requires a proxy they have no outbound access.', 'Keep custom templates outside the ambient mesh (`istio.io/dataplane-mode: none`) or their NetworkPolicy is not enforced.'],
+      src: ['at:docs/agent-sandbox.md', 'at:roles/agent_sandbox/defaults/main.yaml', 'at:charts/agent-sandbox/default-templates.yaml']
+    },
+    {
+      id: 'kata', name: 'Kata Containers microVMs', block: 'sandbox', repo: 'tm', status: 'off',
+      tagline: 'Opt-in hardware-virtualised isolation: each sandbox gets its own guest kernel.',
+      what: 'By default a sandbox shares the host kernel. With Kata enabled, a sandbox pod boots inside a lightweight virtual machine on Firecracker (`kata-fc`) or QEMU (`kata-qemu`). The only difference for the developer is the warm pool name, `kata-pool`.',
+      why: 'For untrusted code, namespaces and cgroups may not be enough: a kernel exploit escapes a container. A microVM puts a hypervisor boundary between agent code and the host.',
+      biz: [
+        'Meets stricter isolation requirements in regulated or multi-tenant environments.',
+        'No change to agent code, so teams can raise isolation without a rewrite.'
+      ],
+      config: {
+        sw: 'kata_containers_enabled: true', file: 'env/<name>/global_config.yaml',
+        rows: [
+          ['kata_containers_enabled', 'false', 'Add-on to Agent Sandbox.'],
+          ['kata_runtime', '"kata-fc"', '`kata-fc`, `kata-qemu` or `both`.'],
+          ['kata_version', '"3.32.0"', 'kata-deploy Helm chart version.'],
+          ['kata_warm_pool_size', '1', 'Pool `kata-pool`, template `kata-sandbox-template`.']
+        ],
+        snippet: `sandbox = client.create_sandbox(warmpool="kata-pool",
+                                namespace="agent-sandbox-system")
+# A microVM has its own kernel, so this differs from the host
+print(sandbox.commands.run("uname -r").stdout)`
+      },
+      connect: [['RuntimeClasses', 'kata-fc, kata-qemu'], ['Eligible nodes', 'label ei-kata-eligible=true']],
+      intel: [
+        { k: 'fact', t: 'Requires `/dev/kvm`: Intel VT-x on bare metal or nested virtualisation. The playbook loads `kvm_intel` when the CPU exposes the `vmx` flag.', s: 'at:docs/agent-sandbox.md' },
+        { k: 'fact', t: 'Firecracker has a minimal device model and boots in about 125 ms; the installer provisions the devmapper snapshotter it needs.', s: 'at:docs/agent-sandbox.md' },
+        { k: 'pos', t: 'Hardware virtualisation on every Xeon core means strong sandbox isolation needs no extra hardware or licence.' }
+      ],
+      swap: 'Stay on the default `runc` sandboxes, or use `kata-qemu` where device passthrough is needed.',
+      notes: ['If no node exposes `/dev/kvm` the Kata step stops with the fix in its message.'],
+      src: ['at:docs/agent-sandbox.md', 'tm:configs/defaults/global_config.yaml']
+    },
+    {
+      id: 'openshell', name: 'NVIDIA OpenShell', block: 'sandbox', repo: 'at', status: 'off',
+      tagline: 'Optional policy layer: default-deny egress and credentials that never enter the sandbox.',
+      what: 'OpenShell adds a gateway that creates sandboxes and a supervisor process inside each one. The supervisor enforces egress default-deny with per-host and HTTP method or path rules, filesystem limits via Landlock and seccomp, and credential isolation. The toolkit registers LiteLLM as an OpenShell provider with its own budgeted virtual key.',
+      why: 'A sandbox that can reach any host or read a real API key is still a risk. Policy at the sandbox boundary answers the two questions security teams ask first: where can it connect, and what secrets can it see.',
+      biz: [
+        'A leaked or prompt-injected agent cannot exfiltrate a credential it never held.',
+        'Model spend from sandboxes is capped by a dedicated key and budget.',
+        'Outbound access is an explicit allow-list per sandbox, which is auditable.'
+      ],
+      config: {
+        sw: 'openshell_enabled: true', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['openshell_enabled', 'false', 'Requires `agent_sandbox_enabled: true`.'],
+          ['openshell_chart_version / image_tag', '"0.1.6"', 'Upstream chart and images.'],
+          ['openshell_genai_key_max_budget', '50', 'LiteLLM budget for the sandbox key.'],
+          ['openshell_genai_key_models', '[]', 'Models the key may use. Empty allows all.'],
+          ['openshell_oidc_issuer', '""', 'Empty is single-admin mode through `kubectl port-forward`.'],
+          ['openshell_sandbox_network_policy', 'true', 'Applies the pod-level policy `eat-openshell-sandbox-pods`.']
+        ],
+        snippet: `kubectl port-forward -n openshell-system svc/openshell 8080:8080 &
+openshell sandbox create --provider genai-gateway --policy ./policy.yaml`
+      },
+      connect: [['Gateway', 'openshell.openshell-system.svc.cluster.local:8080 (gRPC, mTLS)'], ['Sandboxes', 'namespace openshell-sandboxes'], ['Provider', 'genai-gateway (profile eat-genai-gateway)']],
+      intel: [
+        { k: 'fact', t: 'The LiteLLM virtual key is minted inside the LiteLLM pod; the master key never leaves it and the sandbox sees only a placeholder.', s: 'at:docs/openshell.md' },
+        { k: 'fact', t: 'Sandbox egress is chained through the corporate proxy from `global_config.yaml`.', s: 'at:docs/openshell.md' },
+        { k: 'pos', t: 'An NVIDIA open-source component running on Xeon shows the stack is genuinely vendor-neutral, which strengthens the no-lock-in message.' }
+      ],
+      swap: 'Use plain Agent Sandbox, optionally with Kata, when network policy alone is sufficient.',
+      notes: ['The CNI must enforce NetworkPolicy, for example Calico.', 'OIDC login for OpenShell is not yet validated with the toolkit; single-admin mode is the supported path.', 'The client certificate grants gateway admin, so restrict `pods/exec` in the sandbox namespace.'],
+      src: ['at:docs/openshell.md', 'at:docs/backend-connection-reference.md']
+    },
+
+    /* ───────────── 5. Memory ───────────── */
+    {
+      id: 'redis', name: 'Redis Stack', block: 'memory', repo: 'at', status: 'on',
+      tagline: 'Short-term memory: session state, working context and caching.',
+      what: 'One persistent Redis Stack instance with RediSearch, in its own `redis` namespace, shared by all agents. It holds conversation state, checkpoints and fast lookups, and supports vector and full-text search over recent context.',
+      why: 'Agents are stateful and chatty. Multi-step workflows need sub-millisecond reads of working state, and most agent frameworks already ship a Redis checkpointer or memory adapter.',
+      biz: [
+        'Agents keep context across steps and turns, which is what makes multi-step tasks reliable.',
+        'One shared, secured instance instead of a Redis per team.'
+      ],
+      config: {
+        sw: 'redis_stack_enabled: true', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['redis_stack_enabled', 'true', 'On by default.'],
+          ['redis_stack_namespace', '"redis"', ''],
+          ['redis_stack_persistence_size', '"10Gi"', 'Persistent volume.'],
+          ['redis_stack_storage_class', '""', 'Empty uses the cluster default.'],
+          ['redis_stack_resources', '250m / 512Mi to 2 CPU / 2Gi', 'Requests to limits.'],
+          ['Image', 'redis/redis-stack-server:7.4.0-v8', '']
+        ],
+        snippet: `# Full URL, with password, from the Secret
+kubectl get secret redis-stack-server-credentials -n redis \\
+  -o jsonpath='{.data.REDIS_URL}' | base64 -d
+# redis://default:<password>@redis-stack-server.redis.svc.cluster.local:6379`
+      },
+      connect: [['Service', 'redis-stack-server.redis.svc.cluster.local:6379'], ['Credentials', 'Secret redis-stack-server-credentials in namespace redis']],
+      intel: [
+        { k: 'fact', t: 'Password authentication is on, the Service is ClusterIP and a NetworkPolicy is applied, so Redis is not reachable from outside the cluster.', s: 'at:docs/backend-connection-reference.md' },
+        { k: 'fact', t: 'Reachable from any namespace labelled for the Istio ambient mesh, with strict mTLS.', s: 'at:docs/backend-connection-reference.md' },
+        { k: 'pos', t: 'No Intel-specific tuning in the repository. In-memory state is a CPU and memory workload, part of the control plane that the toolkit argues belongs on Xeon.' }
+      ],
+      swap: 'Any Redis-compatible store. LiteLLM and Langfuse use their own Valkey, so replacing this affects agents only.',
+      notes: ['The `default:` username is required in the URL; Redis 6+ rejects the `redis://:<password>@` form.'],
+      src: ['at:docs/backend-connection-reference.md', 'at:roles/redis_stack/defaults/main.yaml', 'at:docs/single-node-deployment.md']
+    },
+    {
+      id: 'pgvector', name: 'PostgreSQL + pgvector', block: 'memory', repo: 'at', status: 'on',
+      tagline: 'Long-term memory: durable knowledge and semantic search across sessions.',
+      what: 'A PostgreSQL 16 instance with the pgvector extension, database `agentdb`, in its own namespace. Agents store embeddings, documents and facts here for retrieval-augmented generation and for memory that outlives a session or user.',
+      why: 'Long-term memory needs durability, transactions and SQL as well as similarity search. PostgreSQL is already approved in most enterprises, so pgvector adds vectors without adding a new database to operate.',
+      biz: [
+        'Agents answer from company knowledge and remember past interactions.',
+        'Uses a database operations teams already know how to back up and secure.',
+        'Knowledge stays inside the perimeter.'
+      ],
+      config: {
+        sw: 'pgvector_enabled: true', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['pgvector_enabled', 'true', 'On by default.'],
+          ['pgvector_database / pgvector_username', '"agentdb" / "agentuser"', ''],
+          ['pgvector_storage_size', '"20Gi"', ''],
+          ['pgvector_version', '"16"', 'Image `pgvector/pgvector:pg16`.'],
+          ['pgvector_resources', '250m / 512Mi to 2 CPU / 2Gi', 'Requests to limits.'],
+          ['pgvector_parameters', '{}', 'PostgreSQL server settings.']
+        ],
+        snippet: `kubectl get secret pgvector-credentials -n pgvector \\
+  -o jsonpath='{.data.DATABASE_URL}' | base64 -d
+# postgresql://agentuser:<password>@pgvector.pgvector.svc.cluster.local:5432/agentdb`
+      },
+      connect: [['Host', 'pgvector.pgvector.svc.cluster.local:5432'], ['Database', 'agentdb'], ['Credentials', 'Secret pgvector-credentials in namespace pgvector']],
+      intel: [
+        { k: 'fact', t: 'The catalog ships `bge-base-en` (embedding) and `bge-reranker` models, so embeddings for this store can be produced on the same Xeon cluster.', s: 'inf:model_manager/models.yaml' },
+        { k: 'pos', t: 'Embedding, vector search and reranking are all CPU-friendly. A complete RAG loop runs on Xeon with no accelerator.' }
+      ],
+      swap: 'Milvus, Qdrant, Weaviate or Chroma can run alongside; only application code changes.',
+      notes: ['This instance is for agent data. The platform\'s own PostgreSQL (CloudNativePG) is reserved for Keycloak, LiteLLM and Langfuse.'],
+      src: ['at:docs/backend-connection-reference.md', 'at:roles/pgvector/defaults/main.yaml', 'tm:docs/reference/integration.md']
+    },
+
+    /* ───────────── 6. Observability ───────────── */
+    {
+      id: 'langfuse', name: 'Langfuse', block: 'observe', repo: 'inf', status: 'on',
+      tagline: 'LLM-native tracing: every prompt, token, cost and agent step.',
+      what: 'Langfuse is installed whenever LiteLLM is on. LiteLLM sends it a trace for each call with no client-side code: prompt, response, token counts, latency and cost, grouped into the chain of calls an agent made.',
+      why: 'Agents fail in ways infrastructure metrics cannot show: a wrong tool choice, a loop, a degraded prompt. Debugging and governing them needs a trace of the reasoning chain.',
+      biz: [
+        'Cost and usage per team, key and model for chargeback.',
+        'An audit trail of what each agent was asked and what it did.',
+        'Faster root-cause analysis when an agent misbehaves.'
+      ],
+      config: {
+        sw: 'langfuse_enabled', file: 'env/<name>/config.inference.yaml',
+        rows: [
+          ['langfuse_enabled', 'on with LiteLLM', '`false` turns tracing off.'],
+          ['langfuse_namespace', '"langfuse"', ''],
+          ['langfuse_hostname', 'langfuse.<base_domain_name>', ''],
+          ['langfuse_admin_email', 'admin@<base_domain_name>', 'Password from the `LANGFUSE_ADMIN_PASSWORD` environment variable.']
+        ],
+        snippet: `# Nothing to instrument: calls through LiteLLM are traced.
+open https://langfuse.<base_domain_name>`
+      },
+      connect: [['UI', 'https://langfuse.<base_domain_name>'], ['Storage', 'Platform PostgreSQL, Valkey and the S3 object store (SeaweedFS)']],
+      intel: [
+        { k: 'fact', t: 'Router latency and token metrics flow to Langfuse and Prometheus through the standard gateway telemetry pipeline.', s: 'at:docs/hybrid-router.md' },
+        { k: 'pos', t: 'Traces give the evidence for the routing story: tokens per second and cost per tier on Xeon, measured on the customer\'s own traffic.' }
+      ],
+      swap: 'Phoenix or Arize via OpenInference, OpenLLMetry to your own OTEL collector, or any tool that accepts the OpenAI client.',
+      notes: [],
+      src: ['tm:docs/reference/integration.md', 'inf:components.yaml', 'inf:config.yaml']
+    },
+    {
+      id: 'obs', name: 'Prometheus, Grafana, Loki & Tempo', block: 'observe', repo: 'tm', status: 'on',
+      tagline: 'Metrics, logs and traces for the platform, with dashboards pre-wired.',
+      what: 'The `observability` component installs Prometheus for metrics, Loki for logs, Tempo for traces, OpenTelemetry collection and Grafana, with all three already added as data sources. It runs in the `monitoring` namespace.',
+      why: 'These are the de facto open standards, so the stack plugs into monitoring an enterprise already runs.',
+      biz: [
+        'Operations teams get visibility on day one, with no custom instrumentation.',
+        'Capacity decisions are based on measured utilisation.'
+      ],
+      config: {
+        sw: 'observability_enabled: true', file: 'env/<name>/global_config.yaml',
+        rows: [
+          ['observability_enabled', 'true', ''],
+          ['observability_prometheus_retention', '"30d"', 'Optional.'],
+          ['observability_prometheus_storage_size', '"50Gi"', 'Optional.'],
+          ['observability_grafana_sso', '= keycloak_enabled', '`false` leaves only the local admin.'],
+          ['object_store_backend', '"seaweedfs"', 'S3 store for Loki, Tempo and Langfuse; or `external`.']
+        ],
+        snippet: `kubectl -n monitoring get secret grafana-admin-credentials \\
+  -o jsonpath='{.data.password}' | base64 -d
+./es_auto_installer.sh validate observability`
+      },
+      connect: [['Grafana', 'https://grafana.<base_domain_name>/'], ['Namespace', 'monitoring']],
+      intel: [
+        { k: 'fact', t: 'The NRI reserved-CPU profiles `observability` (16) and `full` (20) exist to size the cores this stack needs, so monitoring never competes with model balloons.', s: 'tm:docs/configuration/nri-cpu-balloons.md' },
+        { k: 'pos', t: 'Observability is sized into the CPU plan up front, which is easy to overlook when building from scratch.' }
+      ],
+      swap: 'Disable it and scrape with your existing Prometheus, or point the object store at external S3.',
+      notes: ['Grafana SSO settings apply on a fresh install of `observability` on Kubernetes; tear down and reinstall the component to change them.'],
+      src: ['tm:docs/configuration/observability.md', 'tm:configs/defaults/global_config.yaml']
+    },
+    {
+      id: 'validate', name: 'Preflight & stack validation', block: 'observe', repo: 'at', status: 'on',
+      tagline: 'Node readiness before install, component health after.',
+      what: 'A preflight checks every node before installation and writes an HTML, JSON and text health report. After install, `validate` runs each enabled component\'s own checks, from Kubernetes and storage up to a real chat request through the guardrail.',
+      why: 'Most failed AI deployments fail on basics: clock sync, DNS, swap, disk. Catching them first, and proving health afterwards, is what makes a one-command install trustworthy.',
+      biz: [
+        'Fewer failed installs and support escalations.',
+        'A repeatable acceptance test for handover to operations.'
+      ],
+      config: {
+        sw: 'node_preflight_enabled: true', file: 'env/<name>/config.agent-toolkit.yaml',
+        rows: [
+          ['node_preflight_enabled', 'true', 'Report only; no result stops the install.'],
+          ['FAIL checks', '—', 'Time sync, kubelet DNS, unfinished Kubernetes install, node connection, swap, disk under 10% free, external DNS, gateway reachable.'],
+          ['WARN checks', '—', 'CPU governor not `performance`, THP `always`, invalid Hugging Face token.'],
+          ['Report', 'env/<name>/logs/health-report-latest.{json,html,txt}', '']
+        ],
+        snippet: `./es_auto_installer.sh validate agent-toolkit
+./es_auto_installer.sh validate litellm --only   # one component
+# healthy stack ends with failed=0`
+      },
+      connect: [['Playbook', 'ext/enterprise.agent-toolkit/playbooks/preflight-check.yml']],
+      intel: [
+        { k: 'fact', t: 'The preflight inspects Xeon-relevant settings: CPU frequency governor, transparent huge pages and NUMA topology.', s: 'at:docs/validate-stack.md' },
+        { k: 'fact', t: 'Validation confirms NRI policy readiness and the CPU feature labels on nodes.', s: 'at:docs/validate-stack.md' },
+        { k: 'pos', t: 'Intel platform tuning advice is delivered as an automated check instead of a document.' }
+      ],
+      swap: 'Run the preflight standalone at any time, or disable it.',
+      notes: ['Not in this release: burn tests, proxy checks and a post-deploy report file.'],
+      src: ['at:docs/validate-stack.md', 'at:playbooks/preflight-check.yml']
+    },
+
+    /* ───────────── 7. Deploy ───────────── */
+    {
+      id: 'installer', name: 'Toolkit Manager', block: 'deploy', repo: 'tm', status: 'on',
+      tagline: 'One CLI that installs, validates, scales and removes every layer.',
+      what: 'Toolkit Manager is a shell entry point (`toolkit_manager.sh`, formerly `es_auto_installer.sh`) that drives Ansible. It installs ordered layers: infrastructure, platform, inference, then the Agent Toolkit. `init` clones the solution repositories at pinned revisions and seeds editable settings under `env/<name>/`.',
+      why: 'The hard part of an agent platform is the integration between twenty open-source projects. A layered installer with dependency resolution turns that into a repeatable, reversible operation.',
+      biz: [
+        'Base stack live in hours, against the three to six months the README estimates for building from scratch.',
+        'Dev, staging and production are managed from one machine with isolated settings.',
+        'Apache 2.0, so no licence cost and no lock-in.'
+      ],
+      config: {
+        sw: './es_auto_installer.sh install agent-toolkit', file: 'env/<name>/',
+        rows: [
+          ['global_config.yaml', 'environment-wide', 'Domain, TLS, proxy, storage, CPU policy, platform switches.'],
+          ['config.inference.yaml', 'inference layer', 'Gateway provider, KServe, LiteLLM, Langfuse, semantic router.'],
+          ['config.agent-toolkit.yaml', 'agent layer', 'Memory, sandbox, OpenShell, KubeRay, guardrail, hybrid router, default model.'],
+          ['models.yaml', 'model catalog', 'Models and runtimes.'],
+          ['nodes.yaml', 'machines', 'Control-plane and worker nodes; empty means localhost.']
+        ],
+        snippet: `git clone https://github.com/intel/enterprise-ai-solutions.git && cd enterprise-ai-solutions
+./es_auto_installer.sh configure                 # one-time machine prep
+./es_auto_installer.sh init agent-toolkit        # creates env/local/
+./es_auto_installer.sh install agent-toolkit     # infra -> platform -> inference -> agent
+export KUBECONFIG=$PWD/env/local/kubeconfig.yaml`
+      },
+      connect: [['Commands', 'configure, init, show, install, teardown, validate, status, add-node, remove-node'], ['Logs', 'env/<name>/logs/']],
+      intel: [
+        { k: 'fact', t: 'Described as the integration and automation layer across Intel\'s AI portfolio: Inference Toolkit, Chatbot Toolkit and Agent Toolkit.', s: 'tm:docs/overview/meet.md' },
+        { k: 'fact', t: 'A first install of infrastructure, platform and inference takes up to an hour, mostly image downloads; model downloads come on top.', s: 'tm:docs/faq-and-troubleshooting/frequently-asked-questions.md' },
+        { k: 'pos', t: 'One installer across three Intel solution layers means a customer who starts with inference can add agents or RAG later without re-platforming.' }
+      ],
+      swap: 'Every component is one Ansible role with install, teardown and validate tasks; add or replace roles without touching the dispatcher.',
+      notes: ['Settings precedence, highest first: CLI `-e`, `nodes.yaml`, `global_config.yaml`, `config.<layer>.yaml`, role defaults.', 'Do not clone the solution repositories yourself to deploy them; `init` fetches them.'],
+      src: ['tm:docs/reference/architecture.md', 'tm:docs/getting-started/agent-toolkit.md', 'tm:docs/overview/meet.md']
+    },
+    {
+      id: 'kubernetes', name: 'Kubernetes & storage', block: 'deploy', repo: 'tm', status: 'on',
+      tagline: 'Upstream Kubernetes on your servers, or the cluster you already run.',
+      what: 'The infrastructure layer installs upstream Kubernetes with Kubespray on localhost or over SSH, with Calico networking and containerd. Alternatively it deploys onto an existing cluster, including OpenShift. Storage can be local-path, NFS, Ceph, NetApp ONTAP or your own CSI driver.',
+      why: 'Kubernetes is the common substrate for every component in the stack and the one most enterprises already operate.',
+      biz: [
+        'Runs on bare metal, private cloud or an existing cluster, so it fits current estate and skills.',
+        'Scale from one node to many without changing the stack.'
+      ],
+      config: {
+        sw: 'existing_kubernetes / nodes.yaml', file: 'env/<name>/global_config.yaml',
+        rows: [
+          ['kubernetes_version', '1.35.4', 'Kubespray `v2.31.0`.'],
+          ['kubernetes_cni', 'calico', 'Enforces NetworkPolicy, which the sandboxes rely on.'],
+          ['existing_kubernetes', '""', 'Path to a kubeconfig to skip Kubespray and use your cluster.'],
+          ['storage_backend', 'local-path', '`nfs`, `ceph`, `netapp-trident` or `custom`.'],
+          ['node_topology_enabled', 'true', 'Platform pods on control-plane nodes, inference on workers (soft).'],
+          ['enforce_pss', 'true', 'Pod Security labels on every namespace the installer creates.']
+        ],
+        snippet: `# env/<name>/nodes.yaml
+nodes_control_plane:
+  - { ip: 10.0.1.10, hostname: cp1 }
+nodes_workers:
+  - { ip: 10.0.1.20, hostname: worker1 }
+  - { ip: 10.0.1.21, hostname: worker2 }`
+      },
+      connect: [['Kubeconfig', 'env/<name>/kubeconfig.yaml'], ['Add capacity', './toolkit_manager.sh add-node / remove-node']],
+      intel: [
+        { k: 'fact', t: 'Supported operating systems are Ubuntu 22.04 and 24.04 on Intel Xeon; minimum 48 cores, recommended 96 or more.', s: 'at:docs/prerequisites.md' },
+        { k: 'fact', t: 'The rack-scale path (Calico BGP, Ceph on a 100G to 800G fabric, Intel E810-C NICs) reports 83 Gbit/s cross-leaf and 1.42 GB/s Ceph sequential write in Intel Lab201, and is marked not available in this release.', s: 'at:README.md' },
+        { k: 'pos', t: 'High core counts and large memory per socket let a single Xeon node host the control plane and a 14B model together, which keeps a pilot to one server.' }
+      ],
+      swap: 'Bring your own cluster, CNI-compatible network and CSI storage.',
+      notes: ['Rack-scale networking is not in this release.'],
+      src: ['tm:docs/reference/architecture.md', 'at:docs/prerequisites.md', 'tm:configs/defaults/global_config.yaml']
+    },
+    {
+      id: 'platform', name: 'Platform services & mesh', block: 'deploy', repo: 'tm', status: 'on',
+      tagline: 'The shared services every layer relies on: certificates, mesh, database, object store, console.',
+      what: 'The platform layer installs cert-manager, Istio in ambient mode, MetalLB, PostgreSQL (CloudNativePG), SeaweedFS object storage, metrics-server and the Headlamp web console, with KEDA autoscaling and Velero backup as opt-ins.',
+      why: 'These are the unglamorous prerequisites that consume most of a build-it-yourself schedule. Ambient mesh gives mutual TLS between services with no sidecars to inject or restart.',
+      biz: [
+        'Encryption between services by default, which shortens security review.',
+        'Backup, autoscaling and a web console are switches, not projects.'
+      ],
+      config: {
+        sw: 'one switch each', file: 'env/<name>/global_config.yaml',
+        rows: [
+          ['istio_enabled', 'true', 'Ambient mesh, mesh-wide mTLS.'],
+          ['headlamp_enabled', 'true', 'Kubernetes web UI with Keycloak sign-in.'],
+          ['metrics_server_enabled', 'true', ''],
+          ['keda_enabled', 'false', 'Event-driven autoscaling.'],
+          ['velero_enabled', 'false', 'Backup and restore; needs CSI-snapshot storage.'],
+          ['http_proxy / https_proxy / no_proxy', 'unset', 'Corporate proxy. `no_proxy` must list the service and pod CIDRs and node subnets.']
+        ],
+        snippet: `# Put your own agent namespace in the mesh
+kubectl label namespace my-agents istio.io/dataplane-mode=ambient`
+      },
+      connect: [['Mesh', 'namespaces labelled istio.io/dataplane-mode=ambient'], ['Console', 'Headlamp, signed in through Keycloak']],
+      intel: [
+        { k: 'fact', t: 'Toolkit namespaces run in the Istio ambient mesh with strict mTLS; sandboxes deliberately run outside it so their NetworkPolicy is enforced.', s: 'at:docs/backend-connection-reference.md' },
+        { k: 'pos', t: 'Sidecar-less mesh keeps per-pod overhead off the cores reserved for models.' }
+      ],
+      swap: 'Keep your own cert-manager and load balancer on an existing cluster; switch optional services off individually.',
+      notes: [],
+      src: ['tm:docs/overview/meet.md', 'tm:configs/defaults/global_config.yaml', 'at:config.yaml']
+    },
+    {
+      id: 'compose', name: 'Docker Compose path', block: 'deploy', repo: 'at', status: 'opt',
+      tagline: 'The same stack on one machine, with no Kubernetes.',
+      what: 'A Compose deployment that mirrors the Kubernetes stack: LiteLLM, model containers, PostgreSQL with pgvector, Redis Stack and Langfuse, with ports exposed on the host. A config file selects models and the serving engine, vLLM or OpenVINO Model Server.',
+      why: 'A developer or a demo does not need a cluster. A lower-complexity path makes the stack easy to learn and to automate in CI.',
+      biz: [
+        'Fast proofs of concept on a single server.',
+        'A low-friction way for developers to learn the stack before production.'
+      ],
+      config: {
+        sw: './docker/deploy.sh', file: 'docker/config.cfg',
+        rows: [
+          ['hugging_face_token', 'required', ''],
+          ['serving_engine', 'vllm', '`vllm` or `openvino`. Applications always talk to LiteLLM on port 4000, so switching changes no client code.'],
+          ['models', 'Qwen/Qwen2.5-Coder-14B-Instruct', 'Comma-separated Hugging Face IDs, no spaces.'],
+          ['Tuned configs', 'model-configs.yaml / ovms-model-configs.yaml', 'Per-model arguments and memory.']
+        ],
+        snippet: `# docker/config.cfg
+hugging_face_token=hf_...
+serving_engine=openvino
+models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
+
+./docker/deploy.sh`
+      },
+      connect: [['Gateway', 'http://localhost:4000 (UI at /ui)'], ['Master key', 'LITELLM_MASTER_KEY in docker/.env']],
+      intel: [
+        { k: 'fact', t: 'OpenVINO Model Server is a first-class engine here; INT4 pre-converted models start in minutes on a fraction of the memory.', s: 'at:docker/README.md' },
+        { k: 'fact', t: 'Requirements: 96 or more cores, 128 GB RAM for one model and 256 GB for two or more.', s: 'at:docker/README.md' },
+        { k: 'pos', t: 'OpenVINO INT4 on a single Xeon server is the quickest way to show CPU inference to a sceptical audience.' }
+      ],
+      swap: 'Move to Kubernetes for high availability, multi-node and SLAs; the gateway contract is the same.',
+      notes: ['Speech-to-text (`whisper-small`) is not supported on the OpenVINO engine.', 'Converting a non-OpenVINO checkpoint on first start can take 30 minutes or more.'],
+      src: ['at:docker/README.md', 'at:docker/docker-compose.yml']
+    }
+  ];
+
+  /* ───────────── Flows ───────────── */
+  const flows = [
+    {
+      id: 'request', name: 'An agent request, end to end', time: 'Runtime',
+      summary: 'What happens between an agent asking a question and getting an answer, in the default LiteLLM mode.',
+      steps: [
+        { actor: 'Agent', title: 'Call the gateway', c: ['litellm'], text: 'Your agent, built on LangGraph, CrewAI or any OpenAI-compatible client, sends a chat completion to `https://litellm.<domain>/v1` with its virtual key.', tech: 'POST /v1/chat/completions\nAuthorization: Bearer sk-<virtual-key>\n{"model": "hybrid-router", "messages": [...]}', value: 'The agent needs a URL and a key. Nothing about the hardware or model leaks into the code.' },
+        { actor: 'Edge', title: 'TLS and rate limit', c: ['edge'], text: 'Envoy Gateway terminates TLS, matches the `litellm` host and applies a per-client rate limit. Only this component has an external address.', tech: 'Gateway/eg-gateway · HTTPRoute/litellm -> litellm:4000\nlitellm-rate-limit: 600 requests / Minute per client IP', value: 'One public surface to secure.' },
+        { actor: 'Gateway', title: 'Authenticate and meter', c: ['litellm', 'keycloak'], text: 'LiteLLM validates the virtual key against its database, checks the key\'s model allow-list and budget, and records spend. An invalid key stops here with HTTP 401.', tech: 'Virtual keys carry models, max_budget and an alias for spend tracking.', value: 'Every agent has its own identity and spending cap.' },
+        { actor: 'Guardrail', title: 'Screen the prompt', c: ['guardrails'], text: 'The `content_safety` guardrail sends the prompt to the guard model. Safe requests continue. Unsafe ones return an error with the block reason, and the main model never sees them.', tech: 'pre_call hook -> ai-gateway -> qwen3guard (Qwen3Guard-Gen-0.6B)\nfail-closed on timeout, non-2xx or unparseable verdict', value: 'Policy is enforced centrally and cannot be skipped by an application.' },
+        { actor: 'Router', title: 'Choose the model', c: ['hybrid-router', 'vllm-sr'], text: 'Because the agent asked for `hybrid-router`, the prompt is classified by complexity and the bandit picks the most efficient real model in that tier. A cached answer in Valkey is returned immediately.', tech: 'classify() -> SIMPLE | MEDIUM | COMPLEX | REASONING\npick_model() -> Thompson sampling over tier candidates', value: 'Hard prompts get capable models; easy ones do not pay for them.' },
+        { actor: 'AI gateway', title: 'Pick the replica', c: ['ai-gateway'], text: 'The internal Envoy AI Gateway matches the model\'s route. For LLMs the KServe endpoint picker selects the replica with the best queue depth and KV-cache state.', tech: 'AIGatewayRoute/aigw-<model> -> InferencePool -> EPP -> <pod-ip>:8000', value: 'The same servers serve more requests.' },
+        { actor: 'Model on Xeon', title: 'Generate', c: ['runtimes', 'nri', 'model-manager'], text: 'The model runs in an Intel Inference Microservices or vLLM container pinned to physical cores on one NUMA node, on a node with AMX. It returns tokens, including tool calls in the format the agent framework expects.', tech: 'cpuset from model-balloon-tpN · bfloat16 · require_amx nodeAffinity\n--tool-call-parser matched to the model family', value: 'No GPU in the path for this request.' },
+        { actor: 'Telemetry', title: 'Trace and learn', c: ['langfuse', 'obs'], text: 'LiteLLM writes the trace to Langfuse and metrics to Prometheus. The router uses the measured time per token to update its bandit for next time.', tech: 'reward = target_tpt / (target_tpt + time_per_token)', value: 'Cost, latency and behaviour are recorded for every call.' }
+      ]
+    },
+    {
+      id: 'code', name: 'Running agent-written code safely', time: 'Runtime',
+      summary: 'How a coding or data agent executes generated code without touching the host.',
+      steps: [
+        { actor: 'Agent', title: 'Decide to run code', c: ['runtimes'], text: 'The model returns a tool call such as "run this Python". The agent framework hands it to the sandbox client.', tech: 'pip install k8s-agent-sandbox==1.0.10', value: 'Agents can verify their own work.' },
+        { actor: 'Router', title: 'Request a sandbox', c: ['agent-sandbox'], text: 'The client calls the sandbox router with a Kubernetes ServiceAccount token. The router is the only component that talks to the Kubernetes API, so the agent needs no cluster permissions.', tech: 'sandbox-router-svc.agent-sandbox-system.svc.cluster.local:8080\ncreates a SandboxClaim', value: 'Application teams are not handed cluster rights.' },
+        { actor: 'Controller', title: 'Claim a warm pod', c: ['agent-sandbox', 'kata'], text: 'The controller assigns a pre-started pod from the warm pool. With Kata enabled and `kata-pool` chosen, that pod is a microVM with its own kernel.', tech: 'python-pool (5 ready) · kata-pool (1 ready)\nrunAsNonRoot, capabilities drop ALL, 1 CPU / 1Gi limit', value: 'No cold start, and isolation can be raised per workload.' },
+        { actor: 'Sandbox', title: 'Execute', c: ['agent-sandbox'], text: 'The command runs inside the sandbox. It can install packages and write files. It can reach public addresses only; private ranges, the node and cluster services are blocked.', tech: 'POST /execute {"command": "..."} -> {stdout, stderr, exit_code}', value: 'A mistake or an attack is contained to one disposable pod.' },
+        { actor: 'Agent', title: 'Read the result, then discard', c: ['agent-sandbox', 'redis'], text: 'Output returns to the agent, which may store it in session memory and iterate. `terminate()` deletes the sandbox and the pool refills.', tech: 'sandbox.terminate()', value: 'Nothing persists between tasks unless you choose to keep it.' }
+      ]
+    },
+    {
+      id: 'policy', name: 'Policy-enforced sandbox with OpenShell', time: 'Runtime · optional',
+      summary: 'For agents that need outbound access and model calls under an explicit policy.',
+      steps: [
+        { actor: 'Operator', title: 'Create a sandbox with a policy', c: ['openshell'], text: 'An admin, CI job or orchestrator asks the OpenShell gateway for a sandbox, attaching the GenAI provider and an egress policy.', tech: 'openshell sandbox create --provider genai-gateway --policy policy.yaml', value: 'Access is declared up front and reviewable.' },
+        { actor: 'Controller', title: 'Build the pod', c: ['agent-sandbox', 'openshell'], text: 'OpenShell creates a Sandbox resource; the Agent Sandbox controller turns it into a pod in `openshell-sandboxes`, with the supervisor beside the agent process.', tech: 'agents.x-k8s.io/v1beta1 Sandbox · NetworkPolicy eat-openshell-sandbox-pods', value: 'Reuses the same controller as plain sandboxes.' },
+        { actor: 'Supervisor', title: 'Fetch policy and credentials', c: ['openshell'], text: 'The supervisor retrieves the policy and provider credential over mutual TLS. The agent process is given only a placeholder.', tech: 'gRPC over mTLS, secret openshell-client-tls', value: 'The real key is never inside the sandbox.' },
+        { actor: 'Agent', title: 'Call a model', c: ['litellm', 'openshell'], text: 'The agent calls the model with the placeholder. The supervisor rewrites it to the dedicated virtual key and forwards to LiteLLM, where the key\'s budget and model list apply.', tech: 'Authorization: Bearer <placeholder> -> virtual key openshell-sandboxes (budget 50)', value: 'Sandbox spend is capped and attributable.' },
+        { actor: 'Supervisor', title: 'Filter everything else', c: ['openshell', 'platform'], text: 'Any other connection is denied unless the policy allows that host, binary and HTTP method or path. Allowed traffic leaves through the corporate proxy.', tech: 'egress default-deny · L7 rules · Landlock · seccomp', value: 'Data exfiltration paths are closed by default.' }
+      ]
+    },
+    {
+      id: 'memory', name: 'Memory and retrieval', time: 'Runtime',
+      summary: 'How an agent remembers within a task and across sessions.',
+      steps: [
+        { actor: 'Agent', title: 'Load session state', c: ['redis'], text: 'At the start of a turn the agent loads its checkpoint and recent conversation from Redis.', tech: 'redis://default:<pw>@redis-stack-server.redis.svc.cluster.local:6379', value: 'Multi-step tasks resume where they left off.' },
+        { actor: 'Agent', title: 'Embed the question', c: ['runtimes', 'litellm'], text: 'The agent requests an embedding through the gateway. An embedding model from the catalog serves it on CPU.', tech: 'POST /v1/embeddings · model bge-base-en (direct routing)', value: 'Retrieval adds no accelerator cost.' },
+        { actor: 'Store', title: 'Search long-term memory', c: ['pgvector'], text: 'The embedding is matched against stored knowledge and past interactions in pgvector, with ordinary SQL filters for tenant or permissions.', tech: 'postgresql://agentuser:<pw>@pgvector.pgvector.svc.cluster.local:5432/agentdb', value: 'Answers are grounded in company data that stays in the perimeter.' },
+        { actor: 'Model', title: 'Answer with context', c: ['hybrid-router', 'runtimes'], text: 'Retrieved passages go into the prompt, optionally after reranking with `bge-reranker`, and the model answers.', tech: 'optional rerank: bge-reranker', value: 'Fewer wrong answers on domain questions.' },
+        { actor: 'Agent', title: 'Write back', c: ['redis', 'pgvector', 'langfuse'], text: 'The turn is saved to Redis. Facts worth keeping are embedded and written to pgvector. The whole exchange is traced in Langfuse.', tech: '', value: 'The agent improves with use, and every step is auditable.' }
+      ]
+    },
+    {
+      id: 'install', name: 'From bare metal to a running stack', time: 'Day 0',
+      summary: 'The installation path a platform engineer follows.',
+      steps: [
+        { actor: 'Engineer', title: 'Prepare the machine', c: ['installer', 'kubernetes'], text: 'Clone Toolkit Manager and run `configure`, which installs Python, `yq`, `kubectl` and `helm`. Meet the prerequisites: Ubuntu 22.04 or 24.04 on Xeon, a Hugging Face token, SSH keys for multi-node.', tech: './es_auto_installer.sh configure', value: 'One repository to start from.' },
+        { actor: 'Engineer', title: 'Initialise the environment', c: ['installer'], text: '`init agent-toolkit` clones the inference and agent repositories at pinned revisions and seeds the settings files under `env/local/`.', tech: './es_auto_installer.sh init agent-toolkit', value: 'Versions that were validated together.' },
+        { actor: 'Engineer', title: 'Set what differs', c: ['edge', 'platform'], text: 'The defaults work as they are. Typically you set the domain, TLS certificate and proxy, list nodes for multi-node, and flip optional switches such as Kata, OpenShell or KubeRay.', tech: 'env/local/global_config.yaml · config.agent-toolkit.yaml · nodes.yaml', value: 'Configuration is a handful of readable switches.' },
+        { actor: 'Installer', title: 'Preflight', c: ['validate'], text: 'Node readiness is checked and reported: time sync, DNS, swap, disk, CPU governor, huge pages, NUMA topology.', tech: 'env/local/logs/health-report-latest.html', value: 'Problems surface before an hour-long install, not during it.' },
+        { actor: 'Installer', title: 'Install the layers', c: ['kubernetes', 'platform', 'nri', 'ai-gateway', 'litellm', 'runtimes'], text: 'Layers install in order: infrastructure, platform, inference, then the agent layer. The default model and the guard model are downloaded and served.', tech: './es_auto_installer.sh install agent-toolkit\ninfrastructure -> platform -> inference -> agent-toolkit', value: 'Hours to a working stack.' },
+        { actor: 'Engineer', title: 'Validate and hand over', c: ['validate', 'litellm'], text: '`validate` runs every component\'s checks, ending with a real chat request through the guardrail. List models at the gateway and mint virtual keys for agent teams.', tech: './es_auto_installer.sh validate agent-toolkit   # failed=0', value: 'A repeatable acceptance test.' },
+        { actor: 'Engineer', title: 'Add models and capacity', c: ['model-manager', 'kubernetes'], text: 'Deploy further models from the catalog and add nodes as demand grows. Teardown removes one layer or the whole cluster.', tech: './model-manager deploy qwen3-coder-30b\n./toolkit_manager.sh add-node', value: 'Grows with adoption.' }
+      ]
+    },
+    {
+      id: 'fanout', name: 'Parallel tool fan-out', time: 'Runtime · optional',
+      summary: 'A research or ingestion agent running many actions at once.',
+      steps: [
+        { actor: 'Agent', title: 'Plan the work', c: ['hybrid-router'], text: 'A reasoning-tier model breaks the task into independent sub-tasks, for example twenty sources to read.', tech: 'tier REASONING', value: 'The expensive model is used once, for planning.' },
+        { actor: 'Agent', title: 'Submit to Ray', c: ['kuberay'], text: 'The agent connects to the Ray head and submits the sub-tasks as remote functions.', tech: 'ray.init("ray://ray-cluster-head-svc.ray-system.svc.cluster.local:10001")', value: 'Parallelism without building a job system.' },
+        { actor: 'Workers', title: 'Execute in parallel', c: ['kuberay', 'mcp', 'agent-sandbox'], text: 'Workers call tools, MCP servers or sandboxes concurrently, and use small models through the gateway for extraction. The autoscaler adds workers up to the ceiling.', tech: 'workers 1 to 4, 2 CPU / 4Gi each by default', value: 'Task time falls roughly with the number of cores applied.' },
+        { actor: 'Agent', title: 'Synthesise', c: ['hybrid-router', 'pgvector', 'langfuse'], text: 'Results return to the agent, which stores them and asks a capable model for the final answer with citations.', tech: '', value: 'Hours of analyst work become minutes.' }
+      ]
+    }
+  ];
+
+  /* ───────────── Personas ───────────── */
+  const personas = [
+    { id: 'cio', name: 'CIO / CTO', kind: 'Decides', asks: 'How fast, how much, and are we locked in?',
+      cares: ['Time to first production agent', 'Total cost and GPU dependency', 'Lock-in and data residency'],
+      gets: ['A base stack in hours, which the README sets against three to six months of integration work.', 'CPU-efficient inference by default on servers that may already be owned; GPU or cloud added only where needed.', 'Apache 2.0 and swappable components, running fully on-premises.'],
+      start: [['Overview', 'index.html'], ['Build vs. from scratch', 'index.html#compare'], ['Solutions', 'solutions.html']], comps: ['installer', 'hybrid-router', 'runtimes'] },
+    { id: 'ciso', name: 'CISO / security architect', kind: 'Approves', asks: 'What can an agent reach, and what can it leak?',
+      cares: ['Isolation of generated code', 'Credential exposure', 'Auditability and content policy'],
+      gets: ['Sandboxed execution with default network blocks, optional microVM isolation and optional egress allow-lists.', 'Per-agent virtual keys with budgets; with OpenShell the real key never enters the sandbox.', 'Fail-closed content guardrail, mutual TLS between services, and a trace of every model call.'],
+      start: [['Sandbox flow', 'flows.html#code'], ['OpenShell policy flow', 'flows.html#policy'], ['Guardrail', 'components.html#guardrails']], comps: ['agent-sandbox', 'kata', 'openshell', 'guardrails', 'litellm'] },
+    { id: 'platform', name: 'Platform / infrastructure engineer', kind: 'Builds', asks: 'How do I install it, size it and keep it healthy?',
+      cares: ['Repeatable install on bare metal or an existing cluster', 'CPU and memory sizing per model', 'Upgrades, backup and teardown'],
+      gets: ['One CLI with layered install, validate and teardown, and isolated environments per stage.', 'NUMA-aware pinning and a model catalog that sizes CPU and memory, with pre-flight checks.', 'A switch per optional service, and a kubeconfig path to use your own cluster.'],
+      start: [['Install flow', 'flows.html#install'], ['Deploy & configure', 'deploy.html'], ['NRI CPU balloons', 'components.html#nri']], comps: ['installer', 'kubernetes', 'nri', 'model-manager', 'validate'] },
+    { id: 'dev', name: 'AI / agent developer', kind: 'Uses', asks: 'What do I point my framework at?',
+      cares: ['A stable OpenAI-compatible endpoint', 'Tool calling that works', 'Memory, code execution and traces without building them'],
+      gets: ['A base URL and a virtual key that work with LangGraph, CrewAI, the OpenAI Agents SDK and others.', 'A tool-calling model on install, with parsers matched to each model family.', 'Redis, pgvector, a sandbox SDK and Langfuse traces, each one a connection string away.'],
+      start: [['Request flow', 'flows.html#request'], ['Memory flow', 'flows.html#memory'], ['Agent Sandbox', 'components.html#agent-sandbox']], comps: ['litellm', 'redis', 'pgvector', 'agent-sandbox', 'langfuse'] },
+    { id: 'ml', name: 'ML engineer', kind: 'Tunes', asks: 'Which models run well on CPU, and how do I add mine?',
+      cares: ['Tokens per second and context length on Xeon', 'Adding and versioning models', 'Routing between models'],
+      gets: ['Intel-validated profiles, tensor parallelism across NUMA nodes, speculative decoding and OpenVINO INT4 options.', 'A catalog entry per model and one deploy command.', 'Two routers: complexity and efficiency based, or embedding based.'],
+      start: [['Model serving runtimes', 'components.html#runtimes'], ['Hybrid Router', 'components.html#hybrid-router'], ['model-manager', 'components.html#model-manager']], comps: ['runtimes', 'model-manager', 'hybrid-router', 'vllm-sr', 'nri'] },
+    { id: 'sre', name: 'SRE / operations', kind: 'Runs', asks: 'How do I know it is healthy, and what does it cost?',
+      cares: ['Dashboards and alerts', 'Cost per team', 'Capacity planning'],
+      gets: ['Prometheus, Grafana, Loki and Tempo pre-wired with single sign-on.', 'Langfuse usage and cost per key and model.', 'A validate command that proves health after any change.'],
+      start: [['Observability', 'components.html#obs'], ['Langfuse', 'components.html#langfuse'], ['Validation', 'components.html#validate']], comps: ['obs', 'langfuse', 'validate', 'platform'] },
+    { id: 'field', name: 'Intel field / solutions architect', kind: 'Explains', asks: 'What is the Xeon story, and what can I show?',
+      cares: ['A clear differentiator per component', 'A live environment to demonstrate', 'Honest scope of the current release'],
+      gets: ['Differentiators on every component page, each marked as repository fact or positioning.', 'A live validation environment, linked from every page of this site.', 'Release limits called out, so nothing is over-promised.'],
+      start: [['Architecture', 'index.html#arch'], ['All components', 'components.html'], ['Release scope', 'index.html#scope']], comps: ['nri', 'runtimes', 'hybrid-router', 'kata', 'installer'] },
+    { id: 'partner', name: 'ISV / systems integrator', kind: 'Extends', asks: 'Can I build my product or practice on this?',
+      cares: ['Replaceable components', 'Multi-tenant routing', 'A repeatable delivery method'],
+      gets: ['A provider pattern: swap one block at a time without touching the others.', 'Gateway routing per tenant, version or canary with standard Kubernetes resources.', 'An installer that takes new layers and roles, so your solution deploys the same way.'],
+      start: [['Solutions', 'solutions.html'], ['Toolkit Manager', 'components.html#installer'], ['Envoy Gateway', 'components.html#edge']], comps: ['installer', 'edge', 'litellm', 'mcp'] }
+  ];
+
+  /* ───────────── Solutions ───────────── */
+  const solutions = [
+    { id: 'coding', name: 'Coding agent', line: 'Generate, run, test and fix code in a loop.',
+      outcome: 'Developer productivity: routine changes and test fixes are drafted and verified automatically.',
+      recipe: ['runtimes', 'hybrid-router', 'agent-sandbox', 'redis', 'langfuse'], opt: ['kata', 'openshell'],
+      how: 'The default `qwen2-5-coder-14b` writes code; the sandbox runs and tests it; the result feeds the next attempt. Add `qwen3-coder-30b` as the COMPLEX and REASONING tier for harder changes.',
+      switches: ['agent_sandbox_enabled: true (default)', 'hybrid_router_enabled: true (default)', 'kata_containers_enabled: true for untrusted repositories'],
+      flow: 'code', personas: ['dev', 'ciso'] },
+    { id: 'research', name: 'Deep research agent', line: 'Multi-step research over web and internal knowledge, with citations.',
+      outcome: 'Analyst time: a brief that took hours is assembled in minutes, with sources.',
+      recipe: ['hybrid-router', 'pgvector', 'kuberay', 'mcp', 'langfuse'], opt: ['openshell'],
+      how: 'A reasoning-tier model plans; Ray workers fetch and extract in parallel; findings are embedded into pgvector; a final call synthesises with citations.',
+      switches: ['kuberay_enabled: true', 'pgvector_enabled: true (default)', 'openshell_enabled: true to allow-list outbound hosts'],
+      flow: 'fanout', personas: ['dev', 'cio'] },
+    { id: 'support', name: 'Customer support automation', line: 'Multi-turn resolution grounded in your knowledge base.',
+      outcome: 'Handle time: common tickets are resolved or pre-drafted with the right context.',
+      recipe: ['litellm', 'guardrails', 'redis', 'pgvector', 'langfuse'], opt: ['vllm-sr'],
+      how: 'Redis holds the conversation; pgvector retrieves policies and past cases; the guardrail screens customer input; Langfuse records each resolution for quality review.',
+      switches: ['guardrails_enabled (default with LiteLLM)', 'redis_stack_enabled: true (default)', 'pgvector_enabled: true (default)'],
+      flow: 'memory', personas: ['cio', 'sre'] },
+    { id: 'analyst', name: 'Enterprise data analyst', line: 'Natural language to SQL and reports across internal databases.',
+      outcome: 'Self-serve analytics: business users get answers without waiting in a queue.',
+      recipe: ['runtimes', 'agent-sandbox', 'mcp', 'pgvector', 'litellm'], opt: ['openshell'],
+      how: 'The model writes SQL or Python; a database tool or MCP server runs queries with its own credentials; the sandbox runs analysis code; schema descriptions live in pgvector for retrieval.',
+      switches: ['agent_sandbox_enabled: true (default)', 'your MCP or database tool in a mesh-labelled namespace', 'per-team virtual keys with budgets'],
+      flow: 'code', personas: ['dev', 'ciso'] },
+    { id: 'itops', name: 'IT operations agent', line: 'Monitoring, triage and self-healing workflows.',
+      outcome: 'Mean time to resolution: first-line diagnosis and safe remediations happen automatically.',
+      recipe: ['obs', 'mcp', 'agent-sandbox', 'redis', 'langfuse'], opt: ['openshell', 'kata'],
+      how: 'Alerts trigger the agent; tools query metrics and logs; proposed remediations run in a policy-restricted sandbox with an explicit allow-list; every action is traced.',
+      switches: ['openshell_enabled: true for egress allow-lists', 'observability_enabled: true (default)'],
+      flow: 'policy', personas: ['sre', 'ciso'] },
+    { id: 'private', name: 'Private, air-gapped assistant', line: 'Agents for regulated environments where nothing may leave.',
+      outcome: 'Compliance: generative AI becomes usable where cloud services are not permitted.',
+      recipe: ['installer', 'runtimes', 'guardrails', 'keycloak', 'obs'], opt: ['kata'],
+      how: 'The full stack runs on bare-metal Xeon with local models, a local guard model, local identity and local telemetry. No external endpoint is configured in the gateway.',
+      switches: ['llm_services_autodeploy_models: local models only', 'gateway_tls_mode: custom', 'http_proxy / no_proxy as required'],
+      flow: 'install', personas: ['ciso', 'cio'] },
+    { id: 'hybrid', name: 'Hybrid cost-optimised gateway', line: 'One endpoint that mixes Xeon, GPU and cloud models by task.',
+      outcome: 'Cost: premium capacity is spent only on the prompts that need it.',
+      recipe: ['litellm', 'hybrid-router', 'runtimes', 'langfuse'], opt: ['vllm-sr'],
+      how: 'Register cloud or GPU models in LiteLLM beside local ones. Map SIMPLE and MEDIUM tiers to small Xeon models and COMPLEX and REASONING to larger ones. Langfuse shows the resulting cost split.',
+      switches: ['hybrid_router_enabled: true (default)', 'tier_candidates per tier', 'virtual key budgets per team'],
+      flow: 'request', personas: ['cio', 'ml'] }
+  ];
+
+  /* Each solution's own flow. Suggested blueprint: how the solution uses toolkit components, step by step. */
+  const solutionSteps = {
+    coding: [
+      { actor: 'Developer', title: 'Hand over the task', c: ['edge', 'litellm'], text: 'A developer or a CI job gives the agent an issue or a failing test. The agent calls the gateway with its own virtual key.', tech: 'POST https://litellm.<domain>/v1/chat/completions\n{"model": "hybrid-router", "messages": [...], "tools": [...]}', value: 'Each coding agent has its own key, budget and audit trail.' },
+      { actor: 'Gateway', title: 'Screen and route', c: ['guardrails', 'hybrid-router'], text: 'The guardrail screens the request, then the Hybrid Router classifies it. A small edit stays on the default model; a multi-file change is scored as COMPLEX.', tech: 'tier_candidates:\n  SIMPLE / MEDIUM:      [qwen2-5-coder-14b]\n  COMPLEX / REASONING:  [qwen3-coder-30b]', value: 'The larger model is used only for the changes that need it.' },
+      { actor: 'Model on Xeon', title: 'Write the change', c: ['runtimes', 'nri'], text: 'The coder model generates the patch and returns a tool call asking to run the tests. The tool-call parser is matched to the model family, so the framework receives a structured call.', tech: 'qwen2-5-coder-14b · --tool-call-parser qwen3_xml · pinned to one NUMA node', value: 'Code generation runs on CPU with no GPU in the loop.' },
+      { actor: 'Sandbox', title: 'Run the tests', c: ['agent-sandbox', 'kata'], text: 'The agent claims a warm sandbox, writes the patch into it and runs the test suite. For repositories you do not trust, the same call uses the Kata pool and gets a microVM.', tech: 'client.create_sandbox(warmpool="python-pool")   # or "kata-pool"\nsandbox.commands.run("sh -c \'pip install -r requirements.txt && pytest -q\'")', value: 'Generated code never runs on a developer machine or a build server.' },
+      { actor: 'Agent', title: 'Read the result and iterate', c: ['redis', 'hybrid-router'], text: 'Test output goes back to the model. The attempt history is kept in Redis so the loop can resume, and repeated failures push the next call into a harder tier.', tech: 'checkpoint in redis-stack-server.redis.svc:6379', value: 'The agent fixes its own mistakes before a human sees them.' },
+      { actor: 'Reviewer', title: 'Review with the trace', c: ['langfuse'], text: 'The passing patch is proposed for review. Langfuse holds every prompt, tool call and token count behind it.', tech: 'https://langfuse.<domain>', value: 'Reviewers can see how the change was produced and what it cost.' }
+    ],
+    research: [
+      { actor: 'Analyst', title: 'Ask the question', c: ['litellm', 'guardrails'], text: 'An analyst submits a research brief. The gateway authenticates the agent\'s key and screens the request.', tech: 'virtual key with a research budget', value: 'Research spend is capped per team.' },
+      { actor: 'Model', title: 'Plan the research', c: ['hybrid-router', 'runtimes'], text: 'The brief is classified as REASONING and sent to the most capable model, which breaks it into independent questions and sources.', tech: 'tier REASONING', value: 'The expensive model is used once, to plan.' },
+      { actor: 'Agent', title: 'Fan out', c: ['kuberay'], text: 'The agent submits one task per question to the Ray cluster. Workers scale up to the configured ceiling.', tech: 'ray.init("ray://ray-cluster-head-svc.ray-system.svc.cluster.local:10001")\nkuberay_worker_max_replicas: 4', value: 'Twenty sources are read at once instead of one after another.' },
+      { actor: 'Workers', title: 'Gather evidence', c: ['mcp', 'pgvector', 'openshell'], text: 'Each worker calls search and retrieval tools, queries internal knowledge in pgvector, and uses a small model to extract the relevant passages. With OpenShell, outbound hosts are an explicit allow-list.', tech: 'your MCP or search tools · optional egress policy per sandbox', value: 'Web and internal sources are combined under one access policy.' },
+      { actor: 'Agent', title: 'Store what was found', c: ['runtimes', 'pgvector'], text: 'Passages are embedded on CPU and written to pgvector with their source, so later briefs can reuse them.', tech: 'POST /v1/embeddings · model bge-base-en', value: 'Each brief makes the next one faster.' },
+      { actor: 'Model', title: 'Synthesise with citations', c: ['hybrid-router', 'langfuse'], text: 'A capable model writes the answer from the stored passages and cites each source. The full chain is traced.', tech: '', value: 'A brief that took hours arrives in minutes, with sources to check.' }
+    ],
+    support: [
+      { actor: 'Customer', title: 'Send a message', c: ['edge', 'litellm'], text: 'A message arrives from your support channel. Your application calls the gateway with the support agent\'s key.', tech: 'https://litellm.<domain>/v1 · per-channel virtual key', value: 'Every channel is metered separately.' },
+      { actor: 'Guardrail', title: 'Screen the input', c: ['guardrails'], text: 'Customer text is untrusted. The guard model screens it before the main model sees it; unsafe content is stopped at the gateway.', tech: 'content_safety · qwen3guard · fail-closed', value: 'Abuse and prompt injection attempts are filtered centrally.' },
+      { actor: 'Agent', title: 'Recall the conversation', c: ['redis'], text: 'The agent loads this customer\'s open conversation and ticket state from Redis.', tech: 'redis://default:<pw>@redis-stack-server.redis.svc.cluster.local:6379', value: 'Customers do not have to repeat themselves.' },
+      { actor: 'Store', title: 'Retrieve policy and past cases', c: ['pgvector', 'runtimes'], text: 'The question is embedded and matched against policies, product documents and resolved tickets in pgvector, then reranked.', tech: 'bge-base-en -> pgvector (agentdb) -> bge-reranker', value: 'Answers follow current policy, from data that stays in-house.' },
+      { actor: 'Model', title: 'Draft the resolution', c: ['hybrid-router', 'vllm-sr'], text: 'A routine question is answered by a small model; a billing dispute or a multi-step case goes to a larger one. With the Semantic Router, topics can be sent to specialist models.', tech: '"model": "hybrid-router"   # or "vllm-sr/auto"', value: 'Most tickets are handled at the lowest cost per answer.' },
+      { actor: 'Agent', title: 'Save and review', c: ['redis', 'pgvector', 'langfuse'], text: 'The turn is saved, a resolved case is added to long-term memory, and the exchange is traced for quality review.', tech: '', value: 'Handle time falls and every resolution is auditable.' }
+    ],
+    analyst: [
+      { actor: 'Business user', title: 'Ask in plain language', c: ['litellm', 'keycloak'], text: 'A user asks a question such as "which regions missed target last quarter". The analyst agent calls the gateway with its team\'s key.', tech: 'per-team virtual key with a model allow-list and budget', value: 'Usage is attributable to a team for chargeback.' },
+      { actor: 'Store', title: 'Find the right tables', c: ['pgvector', 'runtimes'], text: 'Schema descriptions and business definitions are stored as embeddings. The agent retrieves the tables and columns relevant to the question.', tech: 'bge-base-en -> pgvector (agentdb)', value: 'The model works from your definitions, not guesses.' },
+      { actor: 'Model', title: 'Write the query', c: ['hybrid-router', 'runtimes'], text: 'The model writes SQL from the retrieved schema. Simple lookups stay on a small model; multi-join analysis is routed up a tier.', tech: 'qwen2-5-coder-14b · tool call: run_sql', value: 'Analysts stop writing routine queries.' },
+      { actor: 'Tool', title: 'Run it against the data', c: ['mcp', 'platform'], text: 'A database tool or MCP server that you run in the cluster executes the query with its own read-only credentials. The model never holds the database password.', tech: 'namespace labelled istio.io/dataplane-mode=ambient · mTLS', value: 'Data access stays under existing database permissions.' },
+      { actor: 'Sandbox', title: 'Analyse and chart', c: ['agent-sandbox', 'openshell'], text: 'Result sets go to a sandbox where generated Python aggregates and charts them. With OpenShell, the sandbox can reach only the hosts you allow.', tech: 'POST /execute {"command": "python3 analyse.py"}', value: 'Generated analysis code cannot touch production systems.' },
+      { actor: 'Agent', title: 'Explain and log', c: ['redis', 'langfuse'], text: 'The agent returns the answer with the query it ran. Follow-up questions use the session in Redis, and the trace records what was asked and executed.', tech: '', value: 'Self-serve answers with a record for governance.' }
+    ],
+    itops: [
+      { actor: 'Monitoring', title: 'An alert fires', c: ['obs'], text: 'Prometheus raises an alert, or an operator asks the agent to look at a service. The alert is the agent\'s task.', tech: 'Prometheus alert -> your agent webhook', value: 'Triage starts the moment the alert does.' },
+      { actor: 'Gateway', title: 'Triage', c: ['litellm', 'hybrid-router'], text: 'The agent calls the gateway. A known alert pattern is handled by a small model; an unfamiliar one is routed to a reasoning tier.', tech: '"model": "hybrid-router"', value: 'Routine alerts are cheap to handle.' },
+      { actor: 'Tools', title: 'Investigate', c: ['mcp', 'obs'], text: 'Tools you provide query metrics, logs and traces for the affected service and return the evidence to the model.', tech: 'Prometheus, Loki and Tempo in namespace monitoring', value: 'First-line diagnosis is done before anyone is paged.' },
+      { actor: 'Agent', title: 'Recall similar incidents', c: ['redis', 'pgvector'], text: 'The agent keeps the investigation state in Redis and searches past incidents and runbooks for a match.', tech: '', value: 'Known problems get known fixes.' },
+      { actor: 'Sandbox', title: 'Remediate under policy', c: ['openshell', 'agent-sandbox', 'kata'], text: 'A proposed remediation runs in a policy-restricted sandbox. Egress is default-deny, only the approved endpoints and methods are reachable, and credentials are injected by the supervisor.', tech: 'openshell sandbox create --provider genai-gateway --policy remediation.yaml', value: 'Automation can act without holding broad credentials.' },
+      { actor: 'Operator', title: 'Record and escalate', c: ['langfuse'], text: 'Every step and action is traced. Anything outside policy is escalated to a person with the evidence attached.', tech: '', value: 'Mean time to resolution falls, with a full audit trail.' }
+    ],
+    private: [
+      { actor: 'Platform team', title: 'Install inside the perimeter', c: ['installer', 'kubernetes'], text: 'The stack is installed on bare-metal Xeon servers in your own data centre. Installation needs to pull images and model weights, from the internet or an internal mirror; after that nothing needs to call out.', tech: './es_auto_installer.sh install agent-toolkit\nhttp_proxy / no_proxy in global_config.yaml', value: 'No cloud account or external service is part of the running system.' },
+      { actor: 'Platform team', title: 'Serve local models only', c: ['runtimes', 'model-manager', 'nri'], text: 'Models are served on CPU from local storage. No external provider is registered in the gateway, so there is no route to one.', tech: 'llm_services_autodeploy_models: ["qwen2-5-coder-14b"]\n./model-manager deploy <name>', value: 'Prompts and answers cannot leave, by construction.' },
+      { actor: 'User', title: 'Sign in locally', c: ['keycloak', 'edge'], text: 'People sign in through the local Keycloak, over TLS with your own certificate.', tech: 'gateway_tls_mode: "custom"', value: 'Identity stays under your control.' },
+      { actor: 'Agent', title: 'Ask a question', c: ['litellm', 'guardrails'], text: 'The assistant calls the gateway. The key is checked and the prompt is screened by the local guard model.', tech: 'content_safety on qwen3guard, served in-cluster', value: 'Content policy is enforced without a third-party moderation service.' },
+      { actor: 'Store', title: 'Answer from local knowledge', c: ['pgvector', 'redis'], text: 'Retrieval and session memory use the in-cluster stores, reachable only inside the mesh.', tech: 'ClusterIP services · NetworkPolicy · mTLS', value: 'Sensitive documents are usable by AI for the first time.' },
+      { actor: 'Auditor', title: 'Audit locally', c: ['langfuse', 'obs', 'kata'], text: 'Traces, metrics and logs are stored in the cluster. Where code execution is needed, Kata microVMs add a hypervisor boundary.', tech: '', value: 'Evidence for compliance is produced by the platform itself.' }
+    ],
+    hybrid: [
+      { actor: 'Platform team', title: 'Register every model', c: ['litellm', 'runtimes'], text: 'Local models served on Xeon and any GPU or cloud models are added to the gateway side by side.', tech: 'POST /model/new   # or the LiteLLM UI', value: 'One catalogue of models for the whole organisation.' },
+      { actor: 'Platform team', title: 'Define the tiers', c: ['hybrid-router'], text: 'Each complexity tier is given its candidate models: small Xeon-served models for SIMPLE and MEDIUM, larger or external models for COMPLEX and REASONING.', tech: 'tier_candidates:\n  SIMPLE:    [llama-3-1-8b]\n  MEDIUM:    [llama-3-1-8b, qwen2-5-coder-14b]\n  COMPLEX:   [qwen3-coder-30b]\n  REASONING: [<gpu-or-cloud-model>]', value: 'Cost policy is a few lines of configuration.' },
+      { actor: 'Agent', title: 'Call one model name', c: ['edge', 'litellm'], text: 'Every application calls `hybrid-router` with its own key. Nothing in the application says which model or hardware to use.', tech: '"model": "hybrid-router"', value: 'Teams adopt it without code changes.' },
+      { actor: 'Router', title: 'Classify and pick', c: ['hybrid-router'], text: 'The prompt is scored and assigned a tier. Within the tier the bandit picks the candidate with the best measured time per token.', tech: 'classify() -> tier · Thompson sampling -> model', value: 'Routing improves on its own as traffic flows.' },
+      { actor: 'Compute', title: 'Serve on the right hardware', c: ['ai-gateway', 'runtimes', 'nri'], text: 'A local choice goes through the AI gateway to a pinned model pod on Xeon. An external choice is forwarded by LiteLLM to that provider.', tech: 'local: ai-gateway -> EPP -> pod · external: provider API', value: 'Premium capacity is spent only where it changes the answer.' },
+      { actor: 'Finance / ops', title: 'Measure the split', c: ['langfuse', 'obs'], text: 'Langfuse shows tokens, latency and cost per model, key and tier, so the saving is measured on your own traffic.', tech: '', value: 'The business case is backed by your own numbers.' }
+    ]
+  };
+  solutions.forEach(s => { s.steps = solutionSteps[s.id]; });
+
+  return { meta, links, blocks, components, flows, personas, solutions };
+})();
