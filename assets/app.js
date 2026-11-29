@@ -22,7 +22,6 @@
     const i = s.indexOf(':'), r = D.meta.repos[s.slice(0, i)], p = s.slice(i + 1);
     return `<a class="ext" href="${r.blob}${p}" target="_blank" rel="noopener">${esc(r.name.split('/')[1])}/${esc(p)}</a>`;
   };
-  const liveBtn = (cls, label) => `<a class="btn ${cls || ''}" href="${D.meta.live}" target="_blank" rel="noopener"><span class="dot"></span>${label || 'Live environment'} <span class="ext"></span></a>`;
 
   /* ── chrome ── */
   const NAV = [['index.html', 'Overview'], ['components.html', 'Components'], ['flows.html', 'Flows'], ['personas.html', 'Personas'], ['solutions.html', 'Solutions'], ['deploy.html', 'Deploy']];
@@ -38,7 +37,6 @@
           ${[['biz', 'Business'], ['tech', 'Technical'], ['all', 'Everything']].map(([v, l]) => `<button type="button" data-setview="${v}">${l}</button>`).join('')}
         </div>
         <button class="icon-btn" type="button" id="theme" aria-label="Switch colour theme" title="Switch colour theme">◐</button>
-        ${liveBtn('primary sm')}
       </div></div>`;
     document.body.prepend(header);
 
@@ -237,10 +235,9 @@
       D.components.map(c => `<tr><td><a href="components.html#${c.id}">${esc(c.name)}</a></td><td>${statusTag(c)}</td><td class="k">${esc(c.config.sw)}</td><td class="v">${esc(c.config.file)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
-  function liveSlots() { document.querySelectorAll('[data-live]').forEach(n => { n.innerHTML = liveBtn('primary', n.dataset.live || 'Open the live environment'); }); }
 
   document.addEventListener('DOMContentLoaded', () => {
-    chrome(); liveSlots();
+    chrome();
     pageIndex(); pageComponents(); pageFlows(); pagePersonas(); pageSolutions(); pageDeploy();
     if (location.hash && !/components|flows|solutions/.test(location.pathname)) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   });

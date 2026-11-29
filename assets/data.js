@@ -7,7 +7,6 @@
 window.ATK = (function () {
   const meta = {
     snapshot: 'Repos read on 29 Nov 2026: agent-toolkit @ b3a2959 (20 Nov), enterprise-ai-solutions @ 7761aee (26 Nov, v1.1.0), enterprise-inference @ 8389f47 (24 Nov).',
-    live: 'https://agentic-tools-val.dcg.ai-on-xeon.eglb.intel.com/',
     repos: {
       at: { name: 'intel/agent-toolkit', url: 'https://github.com/intel/agent-toolkit', blob: 'https://github.com/intel/agent-toolkit/blob/main/' },
       tm: { name: 'intel/enterprise-ai-solutions', url: 'https://github.com/intel/enterprise-ai-solutions', blob: 'https://github.com/intel/enterprise-ai-solutions/blob/main/' },
@@ -16,7 +15,6 @@ window.ATK = (function () {
   };
 
   const links = [
-    { label: 'Live validation environment', url: meta.live, note: 'Intel internal. Needs the Intel network or VPN.', primary: true },
     { label: 'Intel Inference Microservices catalog', url: 'https://swcatalog.intel.com/developers/inference-microservices', note: 'The model images behind the default `iims` serving runtime.' },
     { label: 'intel/agent-toolkit', url: meta.repos.at.url, note: 'Agent layer: memory, sandboxes, KubeRay, Docker Compose, docs.' },
     { label: 'intel/enterprise-ai-solutions (Toolkit Manager)', url: meta.repos.tm.url, note: 'The installer plus the infrastructure and platform layers.' },
@@ -1028,8 +1026,8 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
       gets: ['Prometheus, Grafana, Loki and Tempo pre-wired with single sign-on.', 'Langfuse usage and cost per key and model.', 'A validate command that proves health after any change.'],
       start: [['Observability', 'components.html#obs'], ['Langfuse', 'components.html#langfuse'], ['Validation', 'components.html#validate']], comps: ['obs', 'langfuse', 'validate', 'platform'] },
     { id: 'field', name: 'Intel field / solutions architect', kind: 'Explains', asks: 'What is the Xeon story, and what can I show?',
-      cares: ['A clear differentiator per component', 'A live environment to demonstrate', 'Honest scope of the current release'],
-      gets: ['Differentiators on every component page, each marked as repository fact or positioning.', 'A live validation environment, linked from every page of this site.', 'Release limits called out, so nothing is over-promised.'],
+      cares: ['A clear differentiator per component', 'A clear walkthrough to present', 'Honest scope of the current release'],
+      gets: ['Differentiators on every component page, each marked as repository fact or positioning.', 'Step-through flows for the platform and for each solution.', 'Release limits called out, so nothing is over-promised.'],
       start: [['Architecture', 'index.html#arch'], ['All components', 'components.html'], ['Release scope', 'index.html#scope']], comps: ['nri', 'runtimes', 'hybrid-router', 'kata', 'installer'] },
     { id: 'partner', name: 'ISV / systems integrator', kind: 'Extends', asks: 'Can I build my product or practice on this?',
       cares: ['Replaceable components', 'Multi-tenant routing', 'A repeatable delivery method'],

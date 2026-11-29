@@ -68,7 +68,6 @@ pre code { background: none; border: 0; padding: 0; font-size: inherit; color: i
 .btn.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.sm { padding: 6px 11px; font-size: .82rem; }
-.btn .dot { width: 8px; height: 8px; border-radius: 50%; background: #35d07f; box-shadow: 0 0 0 3px color-mix(in srgb, #35d07f 30%, transparent); }
 .ext::after { content: "↗"; font-size: .85em; opacity: .8; }
 
 /* layout */
@@ -199,7 +198,6 @@ td .yes { color: var(--fact); font-weight: 600; }
 .step .value { border-left: 3px solid var(--fact); background: var(--fact-bg); padding: 10px 14px; border-radius: 0 8px 8px 0; margin-bottom: 14px; }
 .controls { display: flex; gap: 8px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
 .controls .count { margin-left: auto; font: 600 .8rem var(--mono); color: var(--ink-3); }
-.live { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; border: 1px solid var(--brand); background: linear-gradient(120deg, var(--accent-soft), var(--surface)); }
 
 /* personas / solutions */
 .persona h3 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
@@ -225,7 +223,6 @@ footer li span { display: block; color: var(--ink-3); font-size: .8rem; }
 @media (max-width: 920px) {
   .hero, .arch, .split, .flow, footer .cols { grid-template-columns: 1fr; }
   .panel, .side { position: static; max-height: none; overflow: visible; }
-  .live { grid-template-columns: 1fr; }
   .diff li { grid-template-columns: 1fr; gap: 6px; }
   .nav { order: 3; width: 100%; margin: 0; }
 }
