@@ -29,7 +29,7 @@ window.ATK = (function () {
         { name: "Intel AMX for the guard model", st: 'avail', note: "The content-safety guard model is served on Xeon CPU in bfloat16, on AMX-labelled nodes.", c: 'guardrails' },
         { name: "Intel QAT at the Envoy gateway", st: 'soon', note: "Offload of TLS handshakes and encryption at the edge gateway.", c: 'edge' }
       ] },
-    { id: 'routing', n: 2, name: 'Inference & intelligent routing', short: 'Inference & routing', provider: 'Hybrid Router · Envoy AI Gateway · Intel Inference Microservices / vLLM / OpenVINO',
+    { id: 'routing', n: 2, name: 'Inference & intelligent routing', short: 'Inference & routing', provider: 'Hybrid Router · Envoy AI Gateway · Intel Inference Microservices · vLLM · SGLang · OpenVINO',
       line: 'Each request goes to the smallest capable model on the right compute.',
       tech: [
         { name: "Intel AMX", st: 'avail', note: "Model pods are scheduled only on nodes with the AMX label (`require_amx: true`) and serve in bfloat16.", c: 'model-manager' },
@@ -39,6 +39,7 @@ window.ATK = (function () {
         { name: "OpenVINO Model Server", st: 'avail', note: "INT4 and INT8 models in OpenVINO IR.", c: 'runtimes' },
         { name: "Tensor parallelism across NUMA nodes", st: 'avail', note: "One model split over 1, 2 or 4 NUMA nodes, chosen from detected topology.", c: 'runtimes' },
         { name: "KVShrink with Intel IAA", st: 'soon', note: "KV-cache footprint reduction using IAA.", c: 'runtimes' },
+        { name: "GPU serving (vllm-cuda)", st: 'avail', note: "The inference layer's catalog ships a vLLM engine for NVIDIA GPUs; a model selects it as its runtime and sits behind the same gateway as the Xeon models.", c: 'runtimes' },
         { name: "Intel Arc GPU serving (vllm-xpu)", st: 'soon', note: "The runtime exists in the inference layer; the Agent Toolkit lists Arc deployment as not in this release.", c: 'runtimes' }
       ] },
     { id: 'tools', n: 3, name: 'Actions & tools', short: 'Actions & tools', provider: 'MCP · KubeRay (optional)',
@@ -265,7 +266,7 @@ kubectl exec -n llm-inference deploy/qwen3guard-kserve -c main -- \\
         { k: 'fact', t: 'Mounted into the stock LiteLLM image from a ConfigMap and activated by a callback. No image rebuild.', s: 'at:docs/hybrid-router.md' },
         { k: 'fact', t: 'Classification uses rules only (token count, keyword hits, multi-step patterns), so routing adds no extra model call.', s: 'at:docs/hybrid-router.md' },
         { k: 'fact', t: 'The README positions routing as reasoning to GPU or cloud endpoints, and execution, encoding and coordination to CPU on Xeon.', s: 'at:README.md' },
-        { k: 'pos', t: 'This is the mechanism behind the "CPU by default, GPU on demand" cost story: tiers can map small models on Xeon and large models elsewhere.' }
+        { k: 'pos', t: 'This is the mechanism behind the hybrid CPU and GPU story: tiers can map small models to Xeon and large models to GPU or cloud endpoints.' }
       ],
       swap: 'Set `hybrid_router_enabled: false` for a stock LiteLLM proxy, or use the vLLM Semantic Router for embedding-based routing instead.',
       notes: ['Only traffic addressed to the virtual model is intercepted. Requests naming a real model are untouched.', 'A tier with one candidate skips the bandit and routes directly.'],
@@ -342,13 +343,13 @@ kubectl get llminferenceservices,inferenceservices -n llm-inference`
     },
     {
       id: 'runtimes', name: 'Model serving runtimes', block: 'routing', repo: 'inf', status: 'on',
-      tagline: 'Intel Inference Microservices by default, with vLLM and OpenVINO Model Server alongside.',
+      tagline: 'Intel Inference Microservices by default, with vLLM and OpenVINO Model Server alongside, on Xeon CPUs and on GPUs.',
       what: 'A runtime is the engine that serves a model. Five ship: Intel Inference Microservices (`iims`, the default), upstream vLLM on CPU, OpenVINO Model Server, vLLM for Intel Arc Pro B-Series GPUs (`vllm-xpu`) and vLLM for NVIDIA GPUs (`vllm-cuda`). The Agent Toolkit deploys `qwen2-5-coder-14b` on install so agents have a tool-calling model immediately.',
       why: 'Choosing an engine and tuning it per model is where CPU inference projects lose weeks. Shipping Intel-validated profiles per model and per tensor-parallel size turns that into a catalog lookup.',
       biz: [
-        'No GPU is required to stand up a working agent stack, which removes the longest procurement lead time.',
+        'Hybrid serving: the same catalog deploys models on Xeon CPUs and on GPU nodes, so capacity is mixed per model.',
         'Validated profiles replace per-model tuning work.',
-        'GPU and cloud models can be added to the same gateway later for reasoning-heavy tasks.'
+        'A working agent stack stands up on Xeon alone; GPU-served and cloud models join the same gateway for reasoning-heavy tasks.'
       ],
       config: {
         sw: 'llm_services_autodeploy_models', file: 'env/<name>/config.agent-toolkit.yaml and env/<name>/models.yaml',
@@ -367,7 +368,7 @@ kubectl get llminferenceservices,inferenceservices -n llm-inference`
       llm:    { args: [--max-model-len, auto], defaults: { cpu: 8, memory: "32Gi", kv_cache_gb: 16 } }
       embed:  { defaults: { cpu: 6, memory: "8Gi", kv_cache_gb: 2 } }
 
-# Per-model Intel image, when one exists:
+# Inference Service Docker Image for the model, when one exists:
 #   image: intel/inference-xeon-qwen-qwen3-4b:0.1.0`
       },
       connect: [['Models', 'namespace llm-inference'], ['Catalog', 'env/<name>/models.yaml'], ['Intel model images', 'swcatalog.intel.com/developers/inference-microservices']],
@@ -385,6 +386,181 @@ kubectl get llminferenceservices,inferenceservices -n llm-inference`
         'Gated repositories such as Llama need a Hugging Face token.'
       ],
       src: ['inf:docs/configuration/runtimes.md', 'at:docs/xeon-model-configuration.md', 'inf:model_manager/models.yaml', 'at:docker/README.md']
+    },
+    {
+      id: 'models', name: 'Supported models', block: 'routing', repo: 'inf', status: 'on',
+      tagline: 'The model catalog: every model the stack can deploy by name, on Xeon CPUs and on GPUs.',
+      what: 'The inference layer ships a catalog of ready-to-deploy models in `models.yaml`. Each entry fixes the Hugging Face model, its category (LLM, vision-language, embedding, reranker), the runtime that serves it and its sizing. The Agent Toolkit deploys `qwen2-5-coder-14b` and the `qwen3guard` guard model on install; every other entry is one `./model-manager deploy <name>` away.',
+      why: 'An agent stack is only as useful as the models behind it. A validated list with sizing tells a customer up front which coder, reasoning, vision and embedding models run on the hardware they have, and which need GPU nodes.',
+      biz: [
+        'A known-good menu of models for chat, coding, reasoning, vision, speech, embeddings and reranking.',
+        'Hybrid by catalog: the same list carries Xeon-served and GPU-served entries behind one gateway.',
+        'Models outside the list can still be added from Hugging Face as a new catalog entry.'
+      ],
+      modelGroups: [
+        { title: 'Intel® Xeon® · Intel Inference Microservices (`iims`, the default runtime)', rows: [
+          ['qwen2-5-coder-14b', 'Qwen/Qwen2.5-Coder-14B-Instruct', 'LLM · coder', 'cpu auto · 96Gi', 'Deployed on install as the default agent model'],
+          ['qwen3guard', 'Qwen/Qwen3Guard-Gen-0.6B', 'LLM · guard', '8 cpu · 24Gi', 'Deployed on install for the content-safety guardrail'],
+          ['qwen2-5-coder-7b', 'Qwen/Qwen2.5-Coder-7B-Instruct', 'LLM · coder', 'cpu auto · 64Gi', ''],
+          ['qwen3-coder-30b', 'Qwen/Qwen3-Coder-30B-A3B-Instruct', 'LLM · coder', 'cpu auto · 160Gi', ''],
+          ['qwen3-coder-30b-specdec', 'Qwen/Qwen3-Coder-30B-A3B-Instruct', 'LLM · coder', 'cpu auto · 160Gi', 'Speculative decoding, draft Qwen3-0.6B'],
+          ['qwen3-0-6b', 'Qwen/Qwen3-0.6B', 'LLM', '8 cpu · 24Gi', ''],
+          ['qwen3-1-7b', 'Qwen/Qwen3-1.7B', 'LLM', 'cpu auto · 64Gi', ''],
+          ['qwen3-4b', 'Qwen/Qwen3-4B-Instruct-2507', 'LLM', 'cpu auto · 64Gi', ''],
+          ['qwen3-30b-a3b', 'Qwen/Qwen3-30B-A3B-Instruct-2507', 'LLM', 'cpu auto · 160Gi', ''],
+          ['iim-qwen3-4b', 'Qwen/Qwen3-4B', 'LLM', 'cpu auto · 32Gi', 'Inference Service Docker Image'],
+          ['iim-qwen3-8b', 'Qwen/Qwen3-8B', 'LLM', 'cpu auto · 48Gi', 'Inference Service Docker Image'],
+          ['iim-qwen3-30b-a3b', 'Qwen/Qwen3-30B-A3B', 'LLM', 'cpu auto · 96Gi', 'Inference Service Docker Image'],
+          ['llama-3-1-8b', 'meta-llama/Llama-3.1-8B-Instruct', 'LLM', 'cpu auto · 40Gi', 'Inference Service Docker Image'],
+          ['llama-3-1-8b-specdec', 'meta-llama/Llama-3.1-8B-Instruct', 'LLM', 'cpu auto · 64Gi', 'Speculative decoding, draft Llama-3.2-1B'],
+          ['llama-3-2-3b', 'meta-llama/Llama-3.2-3B-Instruct', 'LLM', 'cpu auto · 32Gi', 'Inference Service Docker Image'],
+          ['llama3-8b-awq', 'casperhansen/llama-3-8b-instruct-awq', 'LLM', '16 cpu · 32Gi', 'AWQ-quantised'],
+          ['deepseek-r1-qwen-32b', 'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B', 'LLM · reasoning', 'cpu auto · 128Gi', ''],
+          ['iim-phi-4-reasoning', 'microsoft/Phi-4-reasoning', 'LLM · reasoning', 'cpu auto · 56Gi', 'Inference Service Docker Image'],
+          ['gemma-4-26b', 'google/gemma-4-26B-A4B-it', 'LLM', 'cpu auto · 128Gi', ''],
+          ['nemotron-nano-4b', 'nvidia/Llama-3.1-Nemotron-Nano-4B-v1.1', 'LLM', 'cpu auto · 48Gi', ''],
+          ['iim-granite-3-2-2b', 'ibm-granite/granite-3.2-2b-instruct', 'LLM', 'cpu auto · 32Gi', 'Inference Service Docker Image'],
+          ['iim-mistral-7b-v0-2', 'mistralai/Mistral-7B-Instruct-v0.2', 'LLM', 'cpu auto · 40Gi', 'Inference Service Docker Image'],
+          ['iim-gemma-4-e4b', 'google/gemma-4-E4B-it', 'Vision-language', 'cpu auto · 56Gi', 'Inference Service Docker Image'],
+          ['iim-qwen3-vl-30b-a3b', 'Qwen/Qwen3-VL-30B-A3B-Instruct', 'Vision-language', 'cpu auto · 96Gi', 'Inference Service Docker Image'],
+          ['bge-base-en', 'BAAI/bge-base-en-v1.5', 'Embedding', 'category default', 'Used for retrieval with pgvector'],
+          ['bge-reranker', 'BAAI/bge-reranker-base', 'Reranker', 'category default', '']
+        ] },
+        { title: 'Intel® Xeon® · upstream vLLM on CPU (`vllm`)', rows: [
+          ['qwen3-6-35b-a3b', 'Qwen/Qwen3.6-35B-A3B', 'LLM', 'cpu auto · 128Gi', 'Pinned to vLLM 0.28.0'],
+          ['qwen2-5-coder-14b-specdec', 'Qwen/Qwen2.5-Coder-14B-Instruct', 'LLM · coder', 'cpu auto · 96Gi', 'Speculative decoding, draft Qwen2.5-Coder-0.5B'],
+          ['whisper-small', 'openai/whisper-small', 'Speech-to-text', 'cpu auto · 24Gi', 'Serves `/v1/audio/transcriptions`']
+        ] },
+        { title: 'Intel® Xeon® · OpenVINO Model Server (`openvino`)', rows: [
+          ['qwen3-5-2b-ovms', 'OpenVINO/Qwen3.5-2B-int4-ov', 'LLM', '8 cpu · 16Gi', 'INT4, pre-converted OpenVINO IR']
+        ] },
+        { title: 'NVIDIA GPU · vLLM (`vllm-cuda`)', rows: [
+          ['qwen3-0-6b-cuda', 'Qwen/Qwen3-0.6B', 'LLM', '1 GPU', 'Not auto-deployed'],
+          ['llama-3-1-70b-instruct-cuda', 'meta-llama/Llama-3.1-70B-Instruct', 'LLM', '8 GPUs · 128Gi', 'Not auto-deployed'],
+          ['nemotron-3-5-lightning-30b-a3b-cuda', 'nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'LLM · reasoning', '1 GPU', 'Not auto-deployed'],
+          ['nemotron-3-super-120b-a12b-cuda', 'nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-FP8', 'LLM · reasoning', '4 GPUs · 128Gi', 'Not auto-deployed'],
+          ['nemotron-3-ultra-550b-a55b-cuda', 'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4', 'LLM · reasoning', '8 GPUs · 384Gi', 'Not auto-deployed']
+        ] },
+        { title: 'Intel® Arc™ Pro B-Series GPU · vLLM (`vllm-xpu`)', rows: [
+          ['vllm-xpu-llama-3-1-8b', 'meta-llama/Llama-3.1-8B-Instruct', 'LLM', '1 GPU · 32Gi', 'Agent Toolkit lists Arc deployment as not in this release'],
+          ['vllm-xpu-gpt-oss-20b', 'openai/gpt-oss-20b', 'LLM', '1 GPU · 32Gi', 'Agent Toolkit lists Arc deployment as not in this release']
+        ] }
+      ],
+      config: {
+        sw: './model-manager deploy <name>', file: 'env/<name>/models.yaml',
+        rows: [
+          ['name', 'per entry', 'The catalog name used to deploy the model and to call it through the gateway.'],
+          ['model_id', 'per entry', 'The Hugging Face repository the weights are pulled from.'],
+          ['category', 'llm', '`llm`, `vlm`, `embed` or `rerank`. Sets default sizing and arguments.'],
+          ['runtime', 'iims', '`iims`, `vllm`, `openvino`, `vllm-cuda` or `vllm-xpu`.'],
+          ['llm_services_autodeploy_models', '["qwen2-5-coder-14b"]', 'Which catalog models the Agent Toolkit deploys on install.']
+        ],
+        snippet: `./model-manager list                       # the catalog, with what is deployed
+./model-manager deploy qwen3-coder-30b --wait
+./model-manager deploy llama-3-1-70b-instruct-cuda --gpus 8
+
+# A new catalog entry:
+- name: my-model
+  model_id: <org>/<model-on-hugging-face>
+  category: llm
+  cpu: auto
+  memory: 64Gi`
+      },
+      connect: [['Catalog', 'env/<name>/models.yaml'], ['Deployed models', 'namespace llm-inference'], ['Call a model', 'POST /v1/chat/completions with "model": "<catalog name>"']],
+      intel: [
+        { k: 'fact', t: 'The catalog default runtime is `iims` with `require_amx: true`; entries with their own Intel image (`intel/inference-xeon-*`) carry a per-model validated profile.', s: 'inf:model_manager/models.yaml' },
+        { k: 'fact', t: 'Documented Xeon footprints range from about 69 GiB for Llama-3.1-8B at TP=1 to about 332 GiB for Qwen3-Coder-30B with speculative decoding at TP=4.', s: 'at:docs/xeon-model-configuration.md' },
+        { k: 'fact', t: 'GPU entries select the `vllm-cuda` or `vllm-xpu` runtime and a GPU count, and are not deployed automatically.', s: 'inf:docs/getting-started/deploy-models.md' },
+        { k: 'pos', t: 'The list shows the hybrid position in one table: coder and mid-size models on Xeon, the largest reasoning models on GPU, all called through the same gateway.' }
+      ],
+      swap: 'Add any Hugging Face model as a new catalog entry, or register cloud models (OpenAI, Anthropic Claude, Google Gemini, SambaNova) in LiteLLM beside the local ones.',
+      notes: [
+        'This list is a snapshot of `models.yaml` in the inference repository; confirm against the repository before quoting, because entries change between releases.',
+        'Memory shown is the catalog request for the pod. Plan node memory from the footprint table in the Xeon model configuration guide.',
+        'Gated repositories such as Llama need a Hugging Face token.'
+      ],
+      src: ['inf:model_manager/models.yaml', 'inf:docs/configuration/catalog.md', 'at:docs/xeon-model-configuration.md', 'inf:docs/getting-started/deploy-models.md']
+    },
+    {
+      id: 'vllm', name: 'vLLM', block: 'routing', repo: 'inf', status: 'on',
+      tagline: 'The serving engine under most of the catalog, on Xeon CPUs, NVIDIA GPUs and Intel Arc GPUs.',
+      what: 'vLLM is the open-source inference server that turns a model into an OpenAI-compatible endpoint. The stack uses it three ways: Intel Inference Microservices launches an Intel-validated vLLM profile on Xeon (the default), the `vllm` runtime runs the upstream CPU image directly, and `vllm-cuda` and `vllm-xpu` run it on NVIDIA and Intel Arc Pro B-Series GPUs.',
+      why: 'One engine across CPU and GPU means one API, one set of tool-call parsers and one operational model, whichever hardware a model lands on. That is what makes hybrid serving practical.',
+      biz: [
+        'The same OpenAI-compatible behaviour on Xeon and on GPU, so moving a model between them needs no client change.',
+        'An upstream, widely adopted engine with no proprietary runtime to license.',
+        'Tool calling, speculative decoding and tensor parallelism are available per model.'
+      ],
+      config: {
+        sw: 'runtime: vllm | vllm-cuda | vllm-xpu (per model), or the default iims', file: 'env/<name>/models.yaml',
+        rows: [
+          ['runtimes.vllm.default_version', '0.28.0', 'Upstream CPU image `vllm/vllm-openai-cpu`; 0.19.1, 0.24.0 and 0.33.0 are also listed.'],
+          ['runtimes.vllm-cuda', 'vllm/vllm-openai:v0.28.0', 'NVIDIA GPU image; a model sets `gpus` per pod.'],
+          ['runtimes.vllm-xpu', 'vllm/vllm-openai-xpu:v0.33.0', 'Intel XPU build for Arc Pro B-Series GPUs, non-root.'],
+          ['--tensor-parallel-size', 'per model', 'Splits a model across NUMA nodes on CPU, or across GPUs on a GPU runtime.'],
+          ['--tool-call-parser', 'per family', 'Must match the model family for agents to call tools.']
+        ],
+        snippet: `- name: qwen3-6-35b-a3b            # upstream vLLM on Xeon
+  model_id: Qwen/Qwen3.6-35B-A3B
+  runtime: vllm
+  server_version: 0.28.0
+
+- name: llama-3-1-70b-instruct-cuda # vLLM on NVIDIA GPUs
+  model_id: meta-llama/Llama-3.1-70B-Instruct
+  runtime: vllm-cuda
+  gpus: 8`
+      },
+      connect: [['Models', 'namespace llm-inference'], ['Catalog', 'env/<name>/models.yaml'], ['API', 'OpenAI-compatible /v1 behind the gateway']],
+      intel: [
+        { k: 'fact', t: 'Intel Inference Microservices, the default runtime, is a launcher that selects an Intel-validated vLLM profile for the model and tensor-parallel size.', s: 'inf:docs/configuration/runtimes.md' },
+        { k: 'fact', t: 'The upstream vLLM CPU runtime is described with NUMA auto-bind, AMX kernels, prefix caching and chunked prefill.', s: 'inf:docs/configuration/runtimes.md' },
+        { k: 'fact', t: 'The Agent Toolkit README names vLLM and SGLang as the engines of the default inference provider and as the route for local models behind the gateway.', s: 'at:README.md' },
+        { k: 'pos', t: 'Intel contributes the Xeon tuning on top of an engine customers already know, which lowers the adoption barrier compared with a bespoke runtime.' }
+      ],
+      swap: 'Choose `iims`, `vllm`, `openvino`, `vllm-cuda` or `vllm-xpu` per model, or point the gateway at any other OpenAI-compatible server such as SGLang.',
+      notes: [
+        'The 0.33.0 CPU image is opt-in and is not validated with the category arguments.',
+        'The agent-toolkit release notes list Intel Arc (XPU) deployment as not in this release, although the inference layer carries the `vllm-xpu` runtime.'
+      ],
+      src: ['inf:docs/configuration/runtimes.md', 'inf:model_manager/models.yaml', 'at:README.md']
+    },
+    {
+      id: 'sglang', name: 'SGLang', block: 'routing', repo: 'at', status: 'byo',
+      tagline: 'A second open-source serving engine the gateway can front, named beside vLLM in the Agent Toolkit.',
+      what: 'SGLang is an open-source LLM serving engine with an OpenAI-compatible API. The Agent Toolkit README names it with vLLM as an engine of the default inference provider, and lists "local models via vLLM / SGLang" among the supported model APIs behind the LiteLLM gateway. An SGLang server is registered in LiteLLM like any other OpenAI-compatible backend, after which agents, the Hybrid Router, the guardrail and tracing treat it like every other model.',
+      why: 'Customers who already serve models with SGLang, typically on GPUs, do not have to migrate them to adopt the toolkit. The gateway makes the engine a detail behind one endpoint.',
+      biz: [
+        'Existing SGLang deployments plug into the same gateway, keys, budgets and traces.',
+        'Engine choice stays open: vLLM and SGLang models can sit in the same Hybrid Router tier.'
+      ],
+      config: {
+        sw: 'Register the SGLang endpoint as a model in LiteLLM', file: 'LiteLLM model list (UI or POST /model/new)',
+        rows: [
+          ['model_name', 'your choice', 'The name agents call, and the name used in Hybrid Router tiers.'],
+          ['litellm_params.model', 'openai/<served model>', 'Treats the SGLang server as an OpenAI-compatible backend.'],
+          ['litellm_params.api_base', 'http://<sglang-host>:<port>/v1', 'Address of the SGLang server.']
+        ],
+        snippet: `# Illustrative LiteLLM entry for an SGLang server (not taken from the repositories)
+model_list:
+  - model_name: my-sglang-model
+    litellm_params:
+      model: openai/<served-model-name>
+      api_base: http://<sglang-host>:<port>/v1
+      api_key: <key-or-placeholder>`
+      },
+      connect: [['Register', 'LiteLLM UI or POST /model/new'], ['Call it', 'POST /v1/chat/completions with "model": "<model_name>"']],
+      intel: [
+        { k: 'fact', t: 'The README gives the default inference provider as "Intel Native Inferencing Service (vLLM, SGLang)".', s: 'at:README.md' },
+        { k: 'fact', t: 'The README lists supported model APIs as OpenAI, Anthropic Claude, Google Gemini, SambaNova and local models via vLLM or SGLang.', s: 'at:README.md' },
+        { k: 'fact', t: 'The Intel GPU device plugin role describes its extended resource as the one the GPU model runtimes (SGLang, vLLM XPU) request.', s: 'tm:roles/intel_gpu_plugin/defaults/main.yaml' },
+        { k: 'pos', t: 'Naming SGLang next to vLLM signals that the toolkit is engine-neutral: Intel optimises the platform and leaves the serving engine to the customer.' }
+      ],
+      swap: 'Use vLLM through the model catalog instead, or any other OpenAI-compatible server.',
+      notes: [
+        'In the repository snapshot read for this site, the model catalog defines no SGLang runtime: `./model-manager` deploys with `iims`, `vllm`, `openvino`, `vllm-cuda` or `vllm-xpu`. SGLang is therefore shown as bring your own.',
+        'The LiteLLM entry above is an illustration of the standard OpenAI-compatible registration; it is not copied from the repositories.'
+      ],
+      src: ['at:README.md', 'tm:roles/intel_gpu_plugin/defaults/main.yaml']
     },
     {
       id: 'model-manager', name: 'model-manager & the model catalog', block: 'routing', repo: 'inf', status: 'on',
@@ -937,7 +1113,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
         { actor: 'Guardrail', title: 'Screen the prompt', c: ['guardrails'], text: 'The `content_safety` guardrail sends the prompt to the guard model. Safe requests continue. Unsafe ones return an error with the block reason, and the main model never sees them.', tech: 'pre_call hook -> ai-gateway -> qwen3guard (Qwen3Guard-Gen-0.6B)\nfail-closed on timeout, non-2xx or unparseable verdict', value: 'Policy is enforced centrally and cannot be skipped by an application.' },
         { actor: 'Router', title: 'Choose the model', c: ['hybrid-router', 'vllm-sr'], text: 'Because the agent asked for `hybrid-router`, the prompt is classified by complexity and the bandit picks the most efficient real model in that tier. A cached answer in Valkey is returned immediately.', tech: 'classify() -> SIMPLE | MEDIUM | COMPLEX | REASONING\npick_model() -> Thompson sampling over tier candidates', value: 'Hard prompts get capable models; easy ones do not pay for them.' },
         { actor: 'AI gateway', title: 'Pick the replica', c: ['ai-gateway'], text: 'The internal Envoy AI Gateway matches the model\'s route. For LLMs the KServe endpoint picker selects the replica with the best queue depth and KV-cache state.', tech: 'AIGatewayRoute/aigw-<model> -> InferencePool -> EPP -> <pod-ip>:8000', value: 'The same servers serve more requests.' },
-        { actor: 'Model on Xeon', title: 'Generate', c: ['runtimes', 'nri', 'model-manager'], text: 'The model runs in an Intel Inference Microservices or vLLM container pinned to physical cores on one NUMA node, on a node with AMX. It returns tokens, including tool calls in the format the agent framework expects.', tech: 'cpuset from model-balloon-tpN · bfloat16 · require_amx nodeAffinity\n--tool-call-parser matched to the model family', value: 'No GPU in the path for this request.' },
+        { actor: 'Model on Xeon', title: 'Generate', c: ['runtimes', 'nri', 'model-manager'], text: 'The model runs in an Intel Inference Microservices or vLLM container pinned to physical cores on one NUMA node, on a node with AMX. It returns tokens, including tool calls in the format the agent framework expects.', tech: 'cpuset from model-balloon-tpN · bfloat16 · require_amx nodeAffinity\n--tool-call-parser matched to the model family', value: 'This request is served on Xeon; a GPU-served model is reached through the same gateway.' },
         { actor: 'Telemetry', title: 'Trace and learn', c: ['langfuse', 'obs'], text: 'LiteLLM writes the trace to Langfuse and metrics to Prometheus. The router uses the measured time per token to update its bandit for next time.', tech: 'reward = target_tpt / (target_tpt + time_per_token)', value: 'Cost, latency and behaviour are recorded for every call.' }
       ]
     },
@@ -1003,7 +1179,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
   const personas = [
     { id: 'cio', name: 'CIO / CTO', kind: 'Decides', asks: 'How fast, how much, and are we locked in?',
       cares: ['Time to first production agent', 'Total cost and GPU dependency', 'Lock-in and data residency'],
-      gets: ['A base stack in hours, which the README sets against three to six months of integration work.', 'CPU-efficient inference by default on servers that may already be owned; GPU or cloud added only where needed.', 'Apache 2.0 and swappable components, running fully on-premises.'],
+      gets: ['A base stack in hours, which the README sets against three to six months of integration work.', 'Hybrid inference: CPU-efficient serving on Xeon servers that may already be owned, with GPU and cloud models on the same gateway where they are needed.', 'Apache 2.0 and swappable components, running fully on-premises.'],
       start: [['Overview', 'index.html'], ['Build vs. from scratch', 'index.html#compare'], ['Solutions', 'solutions.html']], comps: ['installer', 'hybrid-router', 'runtimes'] },
     { id: 'ciso', name: 'CISO / security architect', kind: 'Approves', asks: 'What can an agent reach, and what can it leak?',
       cares: ['Isolation of generated code', 'Credential exposure', 'Auditability and content policy'],
@@ -1086,7 +1262,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
     coding: [
       { actor: 'Developer', title: 'Hand over the task', c: ['edge', 'litellm'], text: 'A developer or a CI job gives the agent an issue or a failing test. The agent calls the gateway with its own virtual key.', tech: 'POST https://litellm.<domain>/v1/chat/completions\n{"model": "hybrid-router", "messages": [...], "tools": [...]}', value: 'Each coding agent has its own key, budget and audit trail.' },
       { actor: 'Gateway', title: 'Screen and route', c: ['guardrails', 'hybrid-router'], text: 'The guardrail screens the request, then the Hybrid Router classifies it. A small edit stays on the default model; a multi-file change is scored as COMPLEX.', tech: 'tier_candidates:\n  SIMPLE / MEDIUM:      [qwen2-5-coder-14b]\n  COMPLEX / REASONING:  [qwen3-coder-30b]', value: 'The larger model is used only for the changes that need it.' },
-      { actor: 'Model on Xeon', title: 'Write the change', c: ['runtimes', 'nri'], text: 'The coder model generates the patch and returns a tool call asking to run the tests. The tool-call parser is matched to the model family, so the framework receives a structured call.', tech: 'qwen2-5-coder-14b · --tool-call-parser qwen3_xml · pinned to one NUMA node', value: 'Code generation runs on CPU with no GPU in the loop.' },
+      { actor: 'Model on Xeon', title: 'Write the change', c: ['runtimes', 'nri'], text: 'The coder model generates the patch and returns a tool call asking to run the tests. The tool-call parser is matched to the model family, so the framework receives a structured call.', tech: 'qwen2-5-coder-14b · --tool-call-parser qwen3_xml · pinned to one NUMA node', value: 'Code generation runs on Xeon here; a harder tier can map to a GPU-served model.' },
       { actor: 'Sandbox', title: 'Run the tests', c: ['agent-sandbox', 'kata'], text: 'The agent claims a warm sandbox, writes the patch into it and runs the test suite. For repositories you do not trust, the same call uses the Kata pool and gets a microVM.', tech: 'client.create_sandbox(warmpool="python-pool")   # or "kata-pool"\nsandbox.commands.run("sh -c \'pip install -r requirements.txt && pytest -q\'")', value: 'Generated code never runs on a developer machine or a build server.' },
       { actor: 'Agent', title: 'Read the result and iterate', c: ['redis', 'hybrid-router'], text: 'Test output goes back to the model. The attempt history is kept in Redis so the loop can resume, and repeated failures push the next call into a harder tier.', tech: 'checkpoint in redis-stack-server.redis.svc:6379', value: 'The agent fixes its own mistakes before a human sees them.' },
       { actor: 'Reviewer', title: 'Review with the trace', c: ['langfuse'], text: 'The passing patch is proposed for review. Langfuse holds every prompt, tool call and token count behind it.', tech: 'https://langfuse.<domain>', value: 'Reviewers can see how the change was produced and what it cost.' }

@@ -5,8 +5,7 @@
     get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode or file:// restrictions */ } }
   };
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  root.dataset.theme = store.get('atk-theme', prefersDark ? 'dark' : 'light');
+  root.dataset.theme = store.get('atk-theme', 'light');
   root.dataset.view = store.get('atk-view', 'all');
 
   const D = window.ATK;
@@ -67,7 +66,7 @@
         <div class="layer"><h4>Your agents</h4><div class="chips"><span>LangGraph</span><span>CrewAI</span><span>OpenClaw</span><span>Microsoft Agent Framework</span><span>Any OpenAI-compatible framework</span></div></div>
         <div class="blocks">${D.blocks.map(b => `<button type="button" class="block" data-b="${b.id}" data-block="${b.id}" aria-pressed="false"><small>BLOCK ${b.n}</small><b>${esc(b.short)}</b><span>${esc(b.provider)}</span></button>`).join('')}</div>
         <div class="layer"><h4>Platform</h4><div class="chips"><span>Kubernetes</span><span>Istio ambient mesh</span><span>Helm · Ansible</span><span>Docker Compose</span></div></div>
-        <div class="layer"><h4>Compute</h4><div class="chips"><span>Intel® Xeon®: orchestration, execution and CPU inference</span><span>GPUs and cloud LLMs: optional, for reasoning-heavy work</span></div></div>
+        <div class="layer"><h4>Hybrid compute</h4><div class="chips"><span>Intel® Xeon®: orchestration, execution and CPU inference</span><span>GPUs: inference for larger and reasoning-heavy models</span><span>Cloud LLMs: external endpoints on the same gateway</span></div></div>
       </div>
       <aside class="card panel" id="arch-panel" aria-live="polite"></aside></div>`;
     const panel = $('#arch-panel');
@@ -109,6 +108,10 @@
           <h1>${esc(c.name)}</h1><p class="lede">${fmt(c.tagline)}</p>
         </div>
         <div class="sec"><h4>What it does</h4><p>${fmt(c.what)}</p></div>
+        ${c.modelGroups ? `<div class="sec"><h4>Model list <span class="tag fact">Repo fact</span></h4>
+          <div class="tbl-wrap"><table class="models"><thead><tr><th>Catalog name</th><th>Hugging Face model</th><th>Type</th><th>Sizing</th><th>Notes</th></tr></thead><tbody>
+            ${c.modelGroups.map(g => `<tr class="grp"><td colspan="5">${fmt(g.title)} <span class="muted">(${g.rows.length})</span></td></tr>${g.rows.map(m => `<tr><td class="k">${esc(m[0])}</td><td class="v">${esc(m[1])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}</td><td class="small">${fmt(m[4])}</td></tr>`).join('')}`).join('')}</tbody></table></div>
+          <p class="small muted" style="margin-top:8px">${c.modelGroups.reduce((n, g) => n + g.rows.length, 0)} entries from ${srcLink('inf:model_manager/models.yaml')}. Sizing is the catalog's CPU and memory request per pod, or the GPU count.</p></div>` : ''}
         <div class="sec"><h4>Why this component <span class="tag pos">Positioning</span></h4><div class="why"><p>${fmt(c.why)}</p></div></div>
         <div class="sec b-only"><h4>Business value</h4><ul>${c.biz.map(x => `<li>${fmt(x)}</li>`).join('')}</ul></div>
         <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span><span class="tag ${x.k}">${x.k === 'fact' ? 'Repo fact' : 'Positioning'}</span></span><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>

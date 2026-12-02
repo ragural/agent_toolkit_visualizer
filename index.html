@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Intel Agent Toolkit explained</title>
-<meta name="description" content="What each part of the Intel Agent Toolkit does, how it is configured, why it is there and what it is worth.">
+<title>Intel® Agent Toolkit, explained part by part</title>
+<meta name="description" content="Intel® Agent Toolkit, explained part by part: what each part does, how it is configured, why it is there and what it is worth.">
 <link rel="stylesheet" href="assets/styles.css">
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
@@ -14,9 +14,8 @@
 
   <section class="hero">
     <div>
-      <span class="eyebrow">Open source · Kubernetes · Intel® Xeon®</span>
-      <h1>The infrastructure under your AI agents, <em>explained part by part</em>.</h1>
-      <p class="lede">Intel® Agent Toolkit is a pre-integrated stack for running AI agents in production: a governed gateway, model serving and routing, memory, sandboxed code execution and observability, installed by one command. Frameworks such as LangGraph and CrewAI run on top of it.</p>
+      <h1>Intel® Agent Toolkit, <em>explained part by part</em>.</h1>
+      <p class="lede">The infrastructure under your AI agents: a pre-integrated stack for running them in production, with a governed gateway, model serving and routing, memory, sandboxed code execution and observability, installed by one command. Frameworks such as LangGraph and CrewAI run on top of it.</p>
       <div class="hero-cta">
         <a class="btn primary" href="#arch">Explore the architecture</a>
         <a class="btn" href="flows.html">Follow a request</a>
@@ -26,7 +25,7 @@
       <div class="stats">
         <div class="stat"><b>7</b><span>pluggable provider blocks, each with a default and a swap path</span></div>
         <div class="stat"><b>Hours</b><span>to a base stack, against 3 to 6 months from scratch (README estimate)</span></div>
-        <div class="stat"><b>0 GPUs</b><span>required. CPU inference by default; GPU and cloud are optional</span></div>
+        <div class="stat"><b>Hybrid</b><span>compute. Models run on Intel® Xeon® CPUs, on GPUs or at cloud endpoints, mixed behind one gateway</span></div>
         <div class="stat"><b>Apache 2.0</b><span>with no proprietary runtime mandated</span></div>
       </div>
     </div>
@@ -54,11 +53,11 @@
         <tr><td>Integration complexity</td><td>Gateway, memory, sandbox and observability arrive already wired together</td><td><a href="flows.html#request">Request flow</a></td></tr>
         <tr><td>Vendor lock-in risk</td><td>Provider pattern: swap or extend one component without re-architecting</td><td><a href="components.html">Swap notes on each component</a></td></tr>
         <tr><td>Governance and compliance gaps</td><td>Policy-driven gateway, sandboxed execution, full audit trail</td><td><a href="components.html#guardrails">Guardrail</a>, <a href="components.html#openshell">OpenShell</a></td></tr>
-        <tr><td>GPU cost dependency</td><td>CPU-efficient inference by default on Xeon; GPU addable on demand</td><td><a href="components.html#runtimes">Model serving</a>, <a href="components.html#hybrid-router">Hybrid Router</a></td></tr>
+        <tr><td>GPU cost dependency</td><td>Hybrid compute: CPU-efficient inference on Xeon, with GPU and cloud models on the same gateway</td><td><a href="components.html#runtimes">Model serving</a>, <a href="components.html#hybrid-router">Hybrid Router</a></td></tr>
         <tr><td>Observability blind spots</td><td>Every token, latency and agent step captured and queryable</td><td><a href="components.html#langfuse">Langfuse</a></td></tr>
         <tr><td>Adoption friction</td><td>Works with any OpenAI-compatible framework</td><td><a href="components.html#litellm">LiteLLM gateway</a></td></tr>
       </tbody></table></div>
-    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> Rows are from the "Business Value at a Glance" table in the agent-toolkit README.</p>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> Rows are from the "Business Value at a Glance" table in the agent-toolkit README; the GPU row is reworded to reflect hybrid CPU and GPU serving.</p>
   </section>
 
   <section id="compare">
@@ -70,13 +69,13 @@
         <tr><td>Time to production</td><td>3 to 6 months</td><td><span class="yes">Hours to days</span></td></tr>
         <tr><td>Vendor lock-in</td><td>None</td><td>None (Apache 2.0)</td></tr>
         <tr><td>Component flexibility</td><td>Full, because you build it</td><td>Full, through the provider pattern</td></tr>
-        <tr><td>GPU dependency</td><td>Your choice</td><td><span class="yes">Optional</span></td></tr>
+        <tr><td>CPU and GPU mix</td><td>Your choice</td><td><span class="yes">Hybrid</span> (Xeon, GPU and cloud)</td></tr>
         <tr><td>Data residency</td><td>Full control</td><td>Full control</td></tr>
         <tr><td>Enterprise governance</td><td>You build it</td><td><span class="yes">Built in</span></td></tr>
         <tr><td>Xeon optimisation</td><td>Manual</td><td><span class="yes">Native</span></td></tr>
         <tr><td>Total cost of ownership</td><td>High</td><td><span class="yes">Low</span> (open source plus Xeon)</td></tr>
       </tbody></table></div>
-    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> This is the README's own comparison. The durations and cost ratings are its estimates, with no benchmark behind them in the repository.</p>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> This is the README's own comparison, with the GPU row reworded as hybrid. The durations and cost ratings are its estimates, with no benchmark behind them in the repository.</p>
   </section>
 
   <section id="scope">
