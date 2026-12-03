@@ -295,3 +295,8 @@ footer { background: #e9eaeb; border-top: 0; }
 table.models tr.grp td { background: var(--accent-soft); color: var(--ink); font-weight: 500; border-bottom: 1px solid var(--line); }
 table.models td.k { min-width: 0; white-space: nowrap; }
 table.models td:nth-child(3), table.models td:nth-child(4) { white-space: nowrap; }
+
+/* setting reached from an "Intel technology" link */
+tr.hit td { background: var(--pos-bg); }
+tr.hit td:first-child { box-shadow: inset 4px 0 0 var(--brand); font-weight: 600; }
+pre.hit, #cfg.hit { outline: 3px solid var(--cyan); outline-offset: 2px; }

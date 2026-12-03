@@ -13,6 +13,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   const comp = id => D.components.find(c => c.id === id);
+  /* Components page hash: #<component> or #<component>/config/<setting> */
+  const hashParts = () => { const [id, sec, ...rest] = (location.hash || '').slice(1).split('/'); let key = rest.join('/'); try { key = decodeURIComponent(key); } catch (e) { /* keep raw */ } return { id, sec, key }; };
   const block = id => D.blocks.find(b => b.id === id);
   const STATUS = { on: ['on', 'On by default'], off: ['off', 'Opt-in'], opt: ['off', 'Alternative path'], byo: ['byo', 'Bring your own'] };
   const statusTag = c => `<span class="tag ${STATUS[c.status][0]}">${STATUS[c.status][1]}</span>`;
@@ -63,7 +65,7 @@
     const el = $('#arch-root'); if (!el) return;
     el.innerHTML = `<div class="arch">
       <div class="stack">
-        <div class="layer"><h4>Your agents</h4><div class="chips"><span>LangGraph</span><span>CrewAI</span><span>OpenClaw</span><span>Microsoft Agent Framework</span><span>Any OpenAI-compatible framework</span></div></div>
+        <div class="layer"><h4>Your agents</h4><div class="chips"><span>LangGraph</span><span>CrewAI</span><span>OpenAI Agents SDK</span><span>Microsoft Agent Framework</span><span>OpenClaw</span><span>Flowise</span><span>Any OpenAI-compatible framework</span></div></div>
         <div class="blocks">${D.blocks.map(b => `<button type="button" class="block" data-b="${b.id}" data-block="${b.id}" aria-pressed="false"><small>BLOCK ${b.n}</small><b>${esc(b.short)}</b><span>${esc(b.provider)}</span></button>`).join('')}</div>
         <div class="layer"><h4>Platform</h4><div class="chips"><span>Kubernetes</span><span>Istio ambient mesh</span><span>Helm · Ansible</span><span>Docker Compose</span></div></div>
         <div class="layer"><h4>Hybrid compute</h4><div class="chips"><span>Intel® Xeon®: orchestration, execution and CPU inference</span><span>GPUs: inference for larger and reasoning-heavy models</span><span>Cloud LLMs: external endpoints on the same gateway</span></div></div>
@@ -77,8 +79,8 @@
       panel.innerHTML = `<h4>Block ${b.n} of 7</h4><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p>
         <ul class="plain">${cs.map(c => `<li><a href="components.html#${c.id}">${esc(c.name)}</a>${statusTag(c)}</li>`).join('')}</ul>
         <h4 style="margin-top:18px">Intel technology in this block</h4>
-        ${b.tech.length ? `<ul class="tech">${b.tech.map(t => `<li><span class="tag ${t.st}">${t.st === 'avail' ? 'Available' : 'Coming soon'}</span><span><a href="components.html#${t.c}">${esc(t.name)}</a><small>${fmt(t.note)}</small></span></li>`).join('')}</ul>` : `<p class="small muted">No Intel-specific technology is used in this block today.</p>`}
-        ${b.tech.some(t => t.st === 'soon') ? `<p class="small muted"><strong>Coming soon</strong> items are roadmap and are not in the repositories today.</p>` : ''}
+        ${b.tech.length ? `<ul class="tech">${b.tech.map(t => `<li><span class="tag ${t.st}">${t.st === 'avail' ? 'Available' : 'Coming soon'}</span><span>${t.url ? `<a class="ext" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : `<a href="components.html#${t.c}/config/${encodeURIComponent(t.cfg)}" title="Open the setting: ${esc(t.cfg === 'snippet' ? 'validation commands' : t.cfg)}">${esc(t.name)}</a>`}<small>${fmt(t.note)}</small></span></li>`).join('')}</ul>` : `<p class="small muted">No Intel-specific technology is used in this block today.</p>`}
+        ${b.tech.some(t => t.st === 'soon') ? `<p class="small muted"><strong>Available</strong> items open the exact setting. <strong>Coming soon</strong> items are roadmap, are not in the repositories today, and open an external page about the feature in a new tab.</p>` : ''}
         <a class="btn sm" href="components.html#${cs[0].id}">Open in Components →</a>`;
     };
     el.addEventListener('click', e => { const b = e.target.closest('[data-block]'); if (b) show(b.dataset.block); });
@@ -94,10 +96,10 @@
     }).join('') || '<p class="muted small">No component matches.</p>';
     side.innerHTML = `<label class="small muted" for="q">Find a component</label><input id="q" type="search" placeholder="e.g. sandbox, router, memory" autocomplete="off"><div id="comp-list">${list('')}</div>`;
     const mark = id => side.querySelectorAll('a[data-id]').forEach(a => a.setAttribute('aria-current', String(a.dataset.id === id)));
-    $('#q').addEventListener('input', e => { $('#comp-list').innerHTML = list(e.target.value.trim().toLowerCase()); mark((location.hash || '').slice(1)); });
+    $('#q').addEventListener('input', e => { $('#comp-list').innerHTML = list(e.target.value.trim().toLowerCase()); mark(hashParts().id); });
 
     const render = () => {
-      const id = (location.hash || '').slice(1);
+      const { id, sec, key } = hashParts();
       const c = comp(id) || D.components[0], b = block(c.block), i = D.components.indexOf(c);
       const prev = D.components[i - 1], next = D.components[i + 1], r = D.meta.repos[c.repo];
       const cfg = c.config;
@@ -115,10 +117,10 @@
         <div class="sec"><h4>Why this component <span class="tag pos">Positioning</span></h4><div class="why"><p>${fmt(c.why)}</p></div></div>
         <div class="sec b-only"><h4>Business value</h4><ul>${c.biz.map(x => `<li>${fmt(x)}</li>`).join('')}</ul></div>
         <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span><span class="tag ${x.k}">${x.k === 'fact' ? 'Repo fact' : 'Positioning'}</span></span><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>
-        <div class="sec t-only"><h4>How it is configured</h4>
+        <div class="sec t-only" id="cfg"><h4>How it is configured</h4>
           <dl class="kv" style="margin-bottom:14px"><dt>Switch</dt><dd>${esc(cfg.sw)}</dd><dt>File</dt><dd>${esc(cfg.file)}</dd></dl>
           <div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead><tbody>
-            ${cfg.rows.map(r2 => `<tr><td class="k">${esc(r2[0])}</td><td class="v">${esc(r2[1])}</td><td>${fmt(r2[2])}</td></tr>`).join('')}</tbody></table></div>
+            ${cfg.rows.map(r2 => `<tr data-cfg="${esc(r2[0])}"><td class="k">${esc(r2[0])}</td><td class="v">${esc(r2[1])}</td><td>${fmt(r2[2])}</td></tr>`).join('')}</tbody></table></div>
           <pre><code>${esc(cfg.snippet)}</code></pre>
         </div>
         ${c.connect.length ? `<div class="sec t-only"><h4>Where to find it</h4><dl class="kv">${c.connect.map(k => `<dt>${esc(k[0])}</dt><dd>${esc(k[1])}</dd>`).join('')}</dl></div>` : ''}
@@ -128,9 +130,19 @@
         <div class="sec"><h4>Sources</h4><ul class="small">${c.src.map(s => `<li>${srcLink(s)}</li>`).join('')}</ul></div>
         <div class="pager">${prev ? `<a class="btn" href="#${prev.id}">← ${esc(prev.name)}</a>` : '<span></span>'}${next ? `<a class="btn" href="#${next.id}">${esc(next.name)} →</a>` : '<span></span>'}</div>`;
       mark(c.id);
+      if (sec !== 'config') return false;
+      /* Deep link to a setting: the configuration section is hidden in the Business view, so show it. */
+      if (root.dataset.view === 'biz') {
+        root.dataset.view = 'all';
+        document.querySelectorAll('[data-setview]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.setview === 'all')));
+      }
+      const rows = [...out.querySelectorAll('#cfg tr[data-cfg]')];
+      const hit = rows.find(r => r.dataset.cfg === key) || $('#cfg pre', out) || $('#cfg', out);
+      if (hit) { hit.classList.add('hit'); requestAnimationFrame(() => hit.scrollIntoView({ block: 'center', behavior: 'instant' })); }
+      return true;
       document.title = c.name + ' · Intel Agent Toolkit explained';
     };
-    window.addEventListener('hashchange', () => { render(); window.scrollTo({ top: 0 }); });
+    window.addEventListener('hashchange', () => { if (!render()) window.scrollTo({ top: 0 }); });
     render();
   }
 

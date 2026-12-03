@@ -2,14 +2,14 @@
    Text supports `code` and **bold**. Every Intel differentiator is tagged:
      k:'fact' = stated in the repos (s = source file)
      k:'pos'  = positioning added for this site, not a repo claim
-   Source prefixes: at = intel/agent-toolkit, tm = intel/enterprise-ai-solutions (Toolkit Manager),
+   Source prefixes: at = intel/agent-toolkit, tm = intel/toolkit-manager (Toolkit Manager, formerly enterprise-ai-solutions),
                     inf = intel/enterprise-inference (Inference Toolkit) */
 window.ATK = (function () {
   const meta = {
-    snapshot: 'Repos read on 29 Nov 2026: agent-toolkit @ b3a2959 (20 Nov), enterprise-ai-solutions @ 7761aee (26 Nov, v1.1.0), enterprise-inference @ 8389f47 (24 Nov).',
+    snapshot: 'Repos read on 29 Nov 2026: agent-toolkit @ b3a2959 (20 Nov), toolkit-manager (formerly enterprise-ai-solutions) @ 7761aee (26 Nov, v1.1.0), enterprise-inference @ 8389f47 (24 Nov).',
     repos: {
       at: { name: 'intel/agent-toolkit', url: 'https://github.com/intel/agent-toolkit', blob: 'https://github.com/intel/agent-toolkit/blob/main/' },
-      tm: { name: 'intel/enterprise-ai-solutions', url: 'https://github.com/intel/enterprise-ai-solutions', blob: 'https://github.com/intel/enterprise-ai-solutions/blob/main/' },
+      tm: { name: 'intel/toolkit-manager', url: 'https://github.com/intel/toolkit-manager', blob: 'https://github.com/intel/toolkit-manager/blob/main/' },
       inf: { name: 'intel/enterprise-inference', url: 'https://github.com/intel/enterprise-inference', blob: 'https://github.com/intel/enterprise-inference/blob/main/' }
     }
   };
@@ -17,7 +17,7 @@ window.ATK = (function () {
   const links = [
     { label: 'Intel Inference Microservices catalog', url: 'https://swcatalog.intel.com/developers/inference-microservices', note: 'The model images behind the default `iims` serving runtime.' },
     { label: 'intel/agent-toolkit', url: meta.repos.at.url, note: 'Agent layer: memory, sandboxes, KubeRay, Docker Compose, docs.' },
-    { label: 'intel/enterprise-ai-solutions (Toolkit Manager)', url: meta.repos.tm.url, note: 'The installer plus the infrastructure and platform layers.' },
+    { label: 'intel/toolkit-manager (Toolkit Manager)', url: meta.repos.tm.url, note: 'The installer plus the infrastructure and platform layers. Formerly `intel/enterprise-ai-solutions`; the old address still resolves.' },
     { label: 'intel/enterprise-inference (Inference Toolkit)', url: meta.repos.inf.url, note: 'Gateway, model serving, LiteLLM, Langfuse, model-manager.' },
     { label: 'Agent Toolkit quick start', url: meta.repos.at.blob + 'docs/README.md', note: 'Deployment options and feature guides.' }
   ];
@@ -26,21 +26,21 @@ window.ATK = (function () {
     { id: 'gateway', n: 1, name: 'API gateway & access control', short: 'Gateway & policy', provider: 'LiteLLM · Envoy Gateway · Keycloak',
       line: 'One governed front door for every agent, tool and application.',
       tech: [
-        { name: "Intel AMX for the guard model", st: 'avail', note: "The content-safety guard model is served on Xeon CPU in bfloat16, on AMX-labelled nodes.", c: 'guardrails' },
-        { name: "Intel QAT at the Envoy gateway", st: 'soon', note: "Offload of TLS handshakes and encryption at the edge gateway.", c: 'edge' }
+        { name: "Intel AMX for the guard model", st: 'avail', note: "The content-safety guard model is served on Xeon CPU in bfloat16, on AMX-labelled nodes.", c: 'model-manager', cfg: 'require_amx' },
+        { name: "Intel QAT at the Envoy gateway", st: 'soon', note: "Offload of TLS handshakes and encryption at the edge gateway.", c: 'edge', url: 'https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/private_key_providers/qat/v3alpha/qat.proto' }
       ] },
     { id: 'routing', n: 2, name: 'Inference & intelligent routing', short: 'Inference & routing', provider: 'Hybrid Router · Envoy AI Gateway · Intel Inference Microservices · vLLM · SGLang · OpenVINO',
       line: 'Each request goes to the smallest capable model on the right compute.',
       tech: [
-        { name: "Intel AMX", st: 'avail', note: "Model pods are scheduled only on nodes with the AMX label (`require_amx: true`) and serve in bfloat16.", c: 'model-manager' },
-        { name: "NRI balloon policy", st: 'avail', note: "NUMA-aware pinning of each model to its own physical cores.", c: 'nri' },
-        { name: "Speculative decoding", st: 'avail', note: "Draft-model variants in the catalog, such as `qwen3-coder-30b-specdec`.", c: 'runtimes' },
-        { name: "Intel Inference Microservices", st: 'avail', note: "Default runtime, with Intel-validated profiles per model and tensor-parallel size.", c: 'runtimes' },
-        { name: "OpenVINO Model Server", st: 'avail', note: "INT4 and INT8 models in OpenVINO IR.", c: 'runtimes' },
-        { name: "Tensor parallelism across NUMA nodes", st: 'avail', note: "One model split over 1, 2 or 4 NUMA nodes, chosen from detected topology.", c: 'runtimes' },
-        { name: "KVShrink with Intel IAA", st: 'soon', note: "KV-cache footprint reduction using IAA.", c: 'runtimes' },
-        { name: "GPU serving (vllm-cuda)", st: 'avail', note: "The inference layer's catalog ships a vLLM engine for NVIDIA GPUs; a model selects it as its runtime and sits behind the same gateway as the Xeon models.", c: 'runtimes' },
-        { name: "Intel Arc GPU serving (vllm-xpu)", st: 'soon', note: "The runtime exists in the inference layer; the Agent Toolkit lists Arc deployment as not in this release.", c: 'runtimes' }
+        { name: "Intel AMX", st: 'avail', note: "Model pods are scheduled only on nodes with the AMX label (`require_amx: true`) and serve in bfloat16.", c: 'model-manager', cfg: 'require_amx' },
+        { name: "NRI balloon policy", st: 'avail', note: "NUMA-aware pinning of each model to its own physical cores.", c: 'nri', cfg: 'kubernetes_cpu_policy' },
+        { name: "Speculative decoding", st: 'avail', note: "Draft-model variants in the catalog, such as `qwen3-coder-30b-specdec`.", c: 'runtimes', cfg: 'draft_model_id' },
+        { name: "Intel Inference Microservices", st: 'avail', note: "Default runtime, with Intel-validated profiles per model and tensor-parallel size.", c: 'runtimes', cfg: 'runtime (per model)' },
+        { name: "OpenVINO Model Server", st: 'avail', note: "INT4 and INT8 models in OpenVINO IR.", c: 'runtimes', cfg: 'runtime (per model)' },
+        { name: "Tensor parallelism across NUMA nodes", st: 'avail', note: "One model split over 1, 2 or 4 NUMA nodes, chosen from detected topology.", c: 'runtimes', cfg: '--tensor-parallel-size' },
+        { name: "KVShrink with Intel IAA", st: 'soon', note: "KV-cache footprint reduction using IAA.", c: 'runtimes', url: 'https://www.intel.com/content/www/us/en/products/docs/accelerator-engines/in-memory-analytics-accelerator.html' },
+        { name: "GPU serving (vllm-cuda)", st: 'avail', note: "The inference layer's catalog ships a vLLM engine for NVIDIA GPUs; a model selects it as its runtime and sits behind the same gateway as the Xeon models.", c: 'vllm', cfg: 'runtimes.vllm-cuda' },
+        { name: "Intel Arc GPU serving (vllm-xpu)", st: 'soon', note: "The runtime exists in the inference layer; the Agent Toolkit lists Arc deployment as not in this release.", c: 'runtimes', url: 'https://github.com/intel/agent-toolkit/blob/main/docs/intel-arc-xpu-deployment.md' }
       ] },
     { id: 'tools', n: 3, name: 'Actions & tools', short: 'Actions & tools', provider: 'MCP · KubeRay (optional)',
       line: 'How agents reach APIs, data and parallel compute.',
@@ -48,30 +48,30 @@ window.ATK = (function () {
     { id: 'sandbox', n: 4, name: 'Code execution & sandbox', short: 'Sandbox', provider: 'Agent Sandbox · Kata Containers · OpenShell',
       line: 'Agent-written code runs in a disposable, isolated pod or microVM.',
       tech: [
-        { name: "Intel VT-x microVM isolation", st: 'avail', note: "Kata Containers on Firecracker or QEMU, one guest kernel per sandbox. Opt-in switch.", c: 'kata' },
-        { name: "Intel TDX", st: 'soon', note: "Confidential, hardware-isolated sandboxes.", c: 'kata' },
-        { name: "Intel IAA compression", st: 'soon', note: "Compression offload for sandbox data.", c: 'agent-sandbox' }
+        { name: "Intel VT-x microVM isolation", st: 'avail', note: "Kata Containers on Firecracker or QEMU, one guest kernel per sandbox. Opt-in switch.", c: 'kata', cfg: 'kata_containers_enabled' },
+        { name: "Intel TDX", st: 'soon', note: "Confidential, hardware-isolated sandboxes.", c: 'kata', url: 'https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/overview.html' },
+        { name: "Intel IAA compression", st: 'soon', note: "Compression offload for sandbox data.", c: 'agent-sandbox', url: 'https://www.intel.com/content/www/us/en/products/docs/accelerator-engines/in-memory-analytics-accelerator.html' }
       ] },
     { id: 'memory', n: 5, name: 'Memory, state & context', short: 'Memory & state', provider: 'Redis Stack · PostgreSQL + pgvector',
       line: 'Short-term session state and long-term semantic memory.',
       tech: [
-        { name: "Intel IAA", st: 'soon', note: "Compression and analytics offload for the memory stores.", c: 'redis' },
-        { name: "Intel SVS (Scalable Vector Search)", st: 'avail', note: "Intel vector search as the differentiator for long-term memory.", c: 'pgvector' }
+        { name: "Intel IAA", st: 'soon', note: "Compression and analytics offload for the memory stores.", c: 'redis', url: 'https://www.intel.com/content/www/us/en/products/docs/accelerator-engines/in-memory-analytics-accelerator.html' },
+        { name: "Intel SVS (Scalable Vector Search)", st: 'soon', note: "Intel's vector search library. Not deployed by the toolkit today: long-term memory ships as upstream pgvector.", c: 'pgvector', url: 'https://github.com/intel/ScalableVectorSearch' }
       ] },
     { id: 'observe', n: 6, name: 'Observability & telemetry', short: 'Observability', provider: 'Langfuse · Prometheus · Grafana · Loki · Tempo',
       line: 'Every token, latency and agent step is captured and queryable.',
       tech: [
-        { name: "Xeon tuning preflight", st: 'avail', note: "Checks CPU governor, transparent huge pages and NUMA topology on every node.", c: 'validate' },
-        { name: "CPU feature and pinning validation", st: 'avail', note: "Confirms the NRI policy and the AMX and AVX-512 node labels after install.", c: 'validate' }
+        { name: "Xeon tuning preflight", st: 'avail', note: "Checks CPU governor, transparent huge pages and NUMA topology on every node.", c: 'validate', cfg: 'node_preflight_enabled' },
+        { name: "CPU feature and pinning validation", st: 'avail', note: "Confirms the NRI policy and the AMX and AVX-512 node labels after install.", c: 'validate', cfg: 'snippet' }
       ] },
     { id: 'deploy', n: 7, name: 'Deployment & orchestration', short: 'Deploy & operate', provider: 'Toolkit Manager · Kubernetes · Helm · Docker Compose',
       line: 'One command installs the stack in dependency order and tears it down again.',
       tech: [
-        { name: "Node Feature Discovery labels", st: 'avail', note: "AMX and AVX-512 capabilities are labelled on every node for scheduling.", c: 'nri' },
-        { name: "Xeon kubelet CPU and NUMA tuning", st: 'avail', note: "Applied by `kubernetes_accelerator: cpu`.", c: 'nri' },
-        { name: "Intel GPU device plugin", st: 'avail', note: "Installed by the platform layer on nodes that have an Intel GPU.", c: 'platform' },
-        { name: "OpenVINO engine in Docker Compose", st: 'avail', note: "`serving_engine=openvino` for single-machine deployments.", c: 'compose' },
-        { name: "Rack-scale fabric with Intel E810 NICs", st: 'soon', note: "Documented in the repository and marked not in this release.", c: 'kubernetes' }
+        { name: "Node Feature Discovery labels", st: 'avail', note: "AMX and AVX-512 capabilities are labelled on every node for scheduling.", c: 'nri', cfg: 'nfd_enabled' },
+        { name: "Xeon kubelet CPU and NUMA tuning", st: 'avail', note: "Applied by `kubernetes_accelerator: cpu`.", c: 'nri', cfg: 'kubernetes_accelerator' },
+        { name: "Intel GPU device plugin", st: 'avail', note: "Installed by the platform layer on nodes that have an Intel GPU.", c: 'platform', cfg: 'intel_gpu_plugin_enabled' },
+        { name: "OpenVINO engine in Docker Compose", st: 'avail', note: "`serving_engine=openvino` for single-machine deployments.", c: 'compose', cfg: 'serving_engine' },
+        { name: "Rack-scale fabric with Intel E810 NICs", st: 'soon', note: "Documented in the repository and marked not in this release.", c: 'kubernetes', url: 'https://github.com/intel/agent-toolkit/blob/main/docs/rack-scale-deployment.md' }
       ] }
   ];
 
@@ -246,18 +246,20 @@ kubectl exec -n llm-inference deploy/qwen3guard-kserve -c main -- \\
           ['tier_boundaries', '0.15 / 0.35 / 0.60', 'Score cut-offs between SIMPLE, MEDIUM, COMPLEX and REASONING.'],
           ['target_tpt', '1.0', 'Target time per token; midpoint of the reward curve.'],
           ['quality_weight', '0.0', 'Blend of quality score against efficiency. 0 is pure efficiency.'],
-          ['hybrid_router_default_model', 'required if no tiers', 'Fallback model.']
+          ['hybrid_router_default_model', 'first auto-deployed model', 'Fallback model, and the candidate for any tier left unset. On a default Agent Toolkit install this is `qwen2-5-coder-14b`.']
         ],
-        snippet: `model_list:
+        snippet: `# Example with two extra models deployed. Out of the box the router has
+# one candidate, the default model qwen2-5-coder-14b, in every tier.
+model_list:
   - model_name: hybrid-router            # what clients call
     litellm_params:
       model: auto_router/hybrid_router
-      hybrid_router_default_model: llama-3-1-8b
+      hybrid_router_default_model: qwen2-5-coder-14b
       hybrid_router_config:
         bandit: thompson
         tier_candidates:
-          SIMPLE:    [llama-3-1-8b, qwen3-coder-30b]
-          MEDIUM:    [llama-3-1-8b, qwen3-coder-30b]
+          SIMPLE:    [llama-3-1-8b, qwen2-5-coder-14b]
+          MEDIUM:    [qwen2-5-coder-14b, qwen3-coder-30b]
           COMPLEX:   [qwen3-coder-30b]
           REASONING: [qwen3-coder-30b]`
       },
@@ -611,7 +613,8 @@ model_list:
           ['kubernetes_cpu_policy', '"nri-balloons"', 'Also `kubelet-static` or `best-effort`. Must match how the cluster was installed.'],
           ['kubernetes_accelerator', '"cpu"', 'Applies the kubelet CPU and NUMA tuning for Xeon.'],
           ['nri_deployment_profile', '"siblings"', 'Reserved-CPU sizing: `siblings`, `minimal` (8), `standard` (12), `observability` (16), `full` (20).'],
-          ['nri_reserved_cpu_list', '""', 'Explicit cpuset for system pods; only on homogeneous clusters.']
+          ['nri_reserved_cpu_list', '""', 'Explicit cpuset for system pods; only on homogeneous clusters.'],
+          ['nfd_enabled', 'true', 'Node Feature Discovery. Labels every node with its CPU features, such as `cpu-cpuid.AMXBF16`, which model scheduling relies on.']
         ],
         snippet: `kubectl -n kube-system get ds nri-resource-policy-balloons
 kubectl -n kube-system get balloonspolicy
@@ -982,7 +985,7 @@ open https://langfuse.<base_domain_name>`
           ['models.yaml', 'model catalog', 'Models and runtimes.'],
           ['nodes.yaml', 'machines', 'Control-plane and worker nodes; empty means localhost.']
         ],
-        snippet: `git clone https://github.com/intel/enterprise-ai-solutions.git && cd enterprise-ai-solutions
+        snippet: `git clone https://github.com/intel/toolkit-manager.git && cd toolkit-manager   # formerly enterprise-ai-solutions
 ./es_auto_installer.sh configure                 # one-time machine prep
 ./es_auto_installer.sh init agent-toolkit        # creates env/local/
 ./es_auto_installer.sh install agent-toolkit     # infra -> platform -> inference -> agent
@@ -1051,6 +1054,7 @@ nodes_workers:
           ['metrics_server_enabled', 'true', ''],
           ['keda_enabled', 'false', 'Event-driven autoscaling.'],
           ['velero_enabled', 'false', 'Backup and restore; needs CSI-snapshot storage.'],
+          ['intel_gpu_plugin_enabled', 'true', 'Intel GPU device plugin. Installs only on nodes that Node Feature Discovery labelled with an Intel GPU, and advertises `gpu.intel.com/xe`. Not installed on OpenShift.'],
           ['http_proxy / https_proxy / no_proxy', 'unset', 'Corporate proxy. `no_proxy` must list the service and pod CIDRs and node subnets.']
         ],
         snippet: `# Put your own agent namespace in the mesh

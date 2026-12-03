@@ -35,3 +35,17 @@ Overall, the site content across `index.html`, `components.html`, `flows.html`, 
 ### 4. Minor UI / example discrepancies (non-breaking)
 - **Frameworks list (`assets/app.js` line 66 vs. `solutions.html` lines 30–35):** The architecture diagram lists `Microsoft Agent Framework`, whereas the Frameworks table in `solutions.html` omits it and instead lists `OpenAI Agents SDK` and `Flowise`.
 - **Hybrid Router snippet (`assets/data.js` line 255):** The example config snippet uses `hybrid_router_default_model: llama-3-1-8b`, whereas the Agent Toolkit default auto-deployed model is `qwen2-5-coder-14b`. Updating the snippet to `qwen2-5-coder-14b` would match what is deployed out of the box.
+
+---
+
+## Resolution
+
+Checked on 2026-12-03 against the repository snapshot the site was written from.
+
+| # | Finding | Outcome |
+|---|---|---|
+| 1 | Intel SVS marked `Available` under `pgvector` | **Fixed.** The snapshot repositories do not mention SVS anywhere. The entry is now `Coming soon` and its note says the toolkit ships upstream pgvector today. |
+| 2 | Tool-call parser for `qwen2-5-coder-14b` | **No change, site is correct.** `model_manager/models.yaml` sets `--tool-call-parser qwen3_xml` (with `tool_chat_template_qwen3coder.jinja`) for `qwen2-5-coder-14b`. |
+| 3 | Toolkit Manager repository name | **Fixed.** Clone commands, links and source references now use `intel/toolkit-manager`, which is the clone URL in the Toolkit Manager README; the former name `intel/enterprise-ai-solutions` is noted and still resolves to the same commit. |
+| 4a | Frameworks list differs between diagram and table | **Fixed.** Both now list LangGraph, CrewAI, OpenAI Agents SDK, Microsoft Agent Framework, OpenClaw and Flowise. The table footnote states which source each comes from. |
+| 4b | Hybrid Router snippet fallback model | **Fixed.** The snippet now uses `qwen2-5-coder-14b` as the fallback and says what a default install routes to; the settings row gives the documented default (the first auto-deployed model). |

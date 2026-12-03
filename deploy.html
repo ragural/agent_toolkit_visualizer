@@ -13,21 +13,21 @@
   <div class="page-head">
     <span class="eyebrow">Deploy &amp; configure</span>
     <h1>Four commands, three settings files</h1>
-    <p class="lede">The Agent Toolkit is installed by Toolkit Manager from the <code>enterprise-ai-solutions</code> repository, which pulls in the inference and agent layers at pinned revisions.</p>
+    <p class="lede">The Agent Toolkit is installed by Toolkit Manager from the <code>toolkit-manager</code> repository (formerly <code>enterprise-ai-solutions</code>), which pulls in the inference and agent layers at pinned revisions.</p>
   </div>
 
   <section>
     <h2>Install</h2>
     <div class="steps4">
-      <div class="card"><h3>Prepare</h3><p class="muted small">Installs Python, <code>yq</code>, <code>kubectl</code> and <code>helm</code>.</p><pre><code>git clone https://github.com/intel/enterprise-ai-solutions.git
-cd enterprise-ai-solutions
+      <div class="card"><h3>Prepare</h3><p class="muted small">Installs Python, <code>yq</code>, <code>kubectl</code> and <code>helm</code>.</p><pre><code>git clone https://github.com/intel/toolkit-manager.git
+cd toolkit-manager
 ./es_auto_installer.sh configure</code></pre></div>
       <div class="card"><h3>Initialise</h3><p class="muted small">Clones the layers into <code>ext/</code> and seeds <code>env/local/</code>.</p><pre><code>./es_auto_installer.sh init agent-toolkit</code></pre></div>
       <div class="card"><h3>Install</h3><p class="muted small">Preflight, then infrastructure, platform, inference and the agent layer.</p><pre><code>./es_auto_installer.sh install agent-toolkit</code></pre></div>
       <div class="card"><h3>Validate</h3><p class="muted small">Runs every enabled component's checks. Healthy ends with <code>failed=0</code>.</p><pre><code>export KUBECONFIG=$PWD/env/local/kubeconfig.yaml
 ./es_auto_installer.sh validate agent-toolkit</code></pre></div>
     </div>
-    <p class="small muted" style="margin-top:12px"><code>es_auto_installer.sh</code> is the former name of <code>toolkit_manager.sh</code> and forwards to it; the agent-toolkit docs use the former, the Toolkit Manager docs the latter. Allow up to an hour for a first install before model downloads. <a href="flows.html#install">Walk the install flow →</a></p>
+    <p class="small muted" style="margin-top:12px"><code>es_auto_installer.sh</code> is the former name of <code>toolkit_manager.sh</code> and forwards to it; the agent-toolkit docs use the former, the Toolkit Manager docs the latter. Likewise the repository was renamed from <code>intel/enterprise-ai-solutions</code> to <code>intel/toolkit-manager</code>; the old address still resolves, and the agent-toolkit README still uses it. Allow up to an hour for a first install before model downloads. <a href="flows.html#install">Walk the install flow →</a></p>
   </section>
 
   <section>
