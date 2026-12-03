@@ -1,0 +1,37 @@
+# Accuracy Review
+
+Review date: 2026-12-03
+
+## Summary
+
+Overall, the site content across `index.html`, `components.html`, `flows.html`, `personas.html`, `solutions.html`, `deploy.html`, `assets/app.js`, and `assets/data.js` is **highly accurate and internally consistent**:
+
+- **Cross-references & links:** All 7 blocks, 27 components, 6 flows, 8 personas, 7 solutions, and all 6 HTML pages have valid IDs, hashes, and internal links.
+- **Repo facts vs. positioning:** Repository facts are cleanly separated from site positioning and tied to the `29 Nov 2026` snapshot.
+- **Versions & defaults:** Referenced versions and defaults (`vLLM 0.28.0` / `0.33.0`, `Kubernetes 1.35.4`, `qwen2-5-coder-14b` default model, `qwen3guard` guardrail, hardware minimums, and release-scope exclusions) align across pages and with the upstream ecosystem.
+
+---
+
+## Accuracy Issues & Items to Fix or Verify
+
+### 1. Intel SVS marked as `Available` under `pgvector`
+- **Location:** `assets/data.js` (line 59, Block 5 `memory`)
+- **Finding:** Lists `Intel SVS (Scalable Vector Search)` with status `'avail'` and links it to `pgvector` (`"Intel vector search as the differentiator for long-term memory."`).
+- **Why it is inaccurate:** The `pgvector` component (`assets/data.js`, lines 838–869) deploys upstream `pgvector/pgvector:pg16` and does not mention Intel SVS. Intel SVS is a separate C++/Python library rather than part of `pgvector` in `intel/agent-toolkit`.
+- **Recommendation:** Remove it, mark it `'soon'`, or reword it so it is not presented as an available `pgvector` feature unless `pg_svs` or an SVS service is actually deployed by the toolkit.
+
+### 2. Tool-call parser mismatch for `qwen2-5-coder-14b`
+- **Location:** `assets/data.js` (line 1265, `solutionSteps.coding` step 3)
+- **Finding:** The technical snippet states:
+  `qwen2-5-coder-14b · --tool-call-parser qwen3_xml · pinned to one NUMA node`
+- **Why it is questionable:** `qwen3_xml` is the vLLM tool-call parser for Qwen3 models; Qwen2.5-Coder models typically use `hermes` in vLLM.
+- **Recommendation:** Verify against `model_manager/models.yaml` in `intel/enterprise-inference` and update to `hermes` if `qwen3_xml` is not explicitly configured there for `qwen2-5-coder-14b`.
+
+### 3. Toolkit Manager repository transition (`enterprise-ai-solutions` vs. `toolkit-manager`)
+- **Location:** `deploy.html` (line 16), `assets/data.js` (line 12)
+- **Finding:** The site clones and links `https://github.com/intel/enterprise-ai-solutions` and uses `./es_auto_installer.sh`, noting that `es_auto_installer.sh` forwards to `toolkit_manager.sh`.
+- **Recommendation:** Since `enterprise-ai-solutions` has been transitioning to `intel/toolkit-manager`, confirm whether the clone URL should remain `enterprise-ai-solutions` (as pinned in the Nov 29 snapshot) or be updated/annotated with `intel/toolkit-manager`.
+
+### 4. Minor UI / example discrepancies (non-breaking)
+- **Frameworks list (`assets/app.js` line 66 vs. `solutions.html` lines 30–35):** The architecture diagram lists `Microsoft Agent Framework`, whereas the Frameworks table in `solutions.html` omits it and instead lists `OpenAI Agents SDK` and `Flowise`.
+- **Hybrid Router snippet (`assets/data.js` line 255):** The example config snippet uses `hybrid_router_default_model: llama-3-1-8b`, whereas the Agent Toolkit default auto-deployed model is `qwen2-5-coder-14b`. Updating the snippet to `qwen2-5-coder-14b` would match what is deployed out of the box.
