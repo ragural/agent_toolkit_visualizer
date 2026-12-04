@@ -270,12 +270,19 @@
         D.learn.map(ph => `<h4>${ph.n}. ${esc(ph.name)}</h4>${ph.lessons.map(x => `<a href="#${x.id}" aria-current="${x.id === l.id}"><span class="tick${done.has(x.id) ? ' on' : ''}" aria-hidden="true"></span><span>${esc(x.title)}</span></a>`).join('')}`).join('') +
         `<button type="button" class="btn sm" data-reset style="margin-top:16px">Reset progress</button>`;
       const tbl = t => `<div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const dia = d => `<figure class="flowd"><h4>${esc(d.title)}</h4>
+        <div class="io">${esc(d.in)}</div><div class="dn" aria-hidden="true">↓</div>
+        <ol class="stages">${d.steps.map((s, k) => `<li class="stage"><div class="box"><b>${k + 1}. ${esc(s.name)}</b><span>${esc(s.does)}</span></div><div class="dn" aria-hidden="true">↕</div><div class="uses"><em>calls</em>${s.uses.map(u => `<span>${esc(u)}</span>`).join('')}</div></li>`).join('')}</ol>
+        <div class="dn" aria-hidden="true">↓</div><div class="io">${esc(d.out)}</div>
+        <div class="band"><em>${esc(d.bandLabel)}</em><div class="chain">${d.band.map(b => `<span>${esc(b)}</span>`).join('<i aria-hidden="true">→</i>')}</div><small>${esc(d.bandSide)}</small></div>
+        <figcaption class="small muted">${esc(d.caption)}</figcaption></figure>`;
       out.innerHTML = `<div class="card step lesson">
         <span class="actor">Phase ${p.n} · ${esc(p.name)} · Step ${i + 1} of ${all.length}</span>
         <h2>${esc(l.title)}</h2>
         <p class="lede">${fmt(l.goal)}</p>
         ${l.time ? `<p class="small muted"><strong>Time:</strong> ${esc(l.time)}</p>` : ''}
         ${l.text.map(t => `<p>${fmt(t)}</p>`).join('')}
+        ${l.diagram ? dia(l.diagram) : ''}
         ${l.table ? tbl(l.table) : ''}
         ${(l.cmd || []).map((c, k) => `<div class="cmd"><div class="cmd-h"><span>${esc(c.t)}</span><button type="button" class="btn sm" data-copy="${k}">Copy</button></div><pre><code>${esc(c.c)}</code></pre></div>`).join('')}
         <div class="value"><strong>You know it worked when</strong><ul>${l.verify.map(v => `<li>${fmt(v)}</li>`).join('')}</ul></div>

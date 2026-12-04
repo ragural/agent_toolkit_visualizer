@@ -2344,6 +2344,21 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
      "The agent never talks to a model server directly. Every model call goes to the LiteLLM gateway with a virtual key, which means the guardrail screens it, the Hybrid Router picks the model and Langfuse records it, with no code in the agent for any of that.",
      "Pages from the web are untrusted input, so the agent reads them inside an Agent Sandbox and only the extracted text comes back."
     ],
+    "diagram": {
+     "title": "How the agent uses the stack",
+     "in": "Question + source URLs",
+     "steps": [
+      { "name": "Plan", "does": "Split the question into sub-questions", "uses": ["LiteLLM gateway (chat)"] },
+      { "name": "Gather", "does": "Fetch each source, extract its text", "uses": ["Agent Sandbox"] },
+      { "name": "Remember", "does": "Embed the passages and store them", "uses": ["LiteLLM gateway (embeddings)", "pgvector"] },
+      { "name": "Synthesise", "does": "Answer from the closest passages, write the brief", "uses": ["pgvector", "LiteLLM gateway (chat)"] }
+     ],
+     "out": "Brief with numbered citations",
+     "bandLabel": "Behind every gateway call, with no code in the agent",
+     "band": ["Virtual key check", "Guardrail", "Hybrid Router", "Model server (CPU or GPU)"],
+     "bandSide": "Traced in Langfuse · spend tracked per key",
+     "caption": "The agent file runs the four stages in order. Blue boxes are the agent's own code; the boxes under them are the toolkit services each stage calls."
+    },
     "table": {
      "head": [
       "Stage",
