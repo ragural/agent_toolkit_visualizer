@@ -316,5 +316,6 @@ pre.hit, #cfg.hit { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .cmd { margin-bottom: 14px; }
 .cmd-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #000; color: #fff; padding: 6px 8px 6px 16px; font: 600 .74rem var(--sans); letter-spacing: .04em; }
 .cmd-h .btn { background: var(--code-bg); color: #fff; border-color: #6a6d75; }
-.cmd pre { margin: 0; }
+.cmd pre { margin: 0; max-height: 520px; overflow: auto; }
 .lesson .controls .count { max-width: 40ch; text-align: right; font-family: var(--sans); font-weight: 400; }
+.page-head code, .hero code { background: rgba(255,255,255,.16); border-color: transparent; color: #fff; }

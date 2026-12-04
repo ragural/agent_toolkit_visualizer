@@ -2329,6 +2329,551 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
     ]
    }
   ]
+ },
+ {
+  "n": 5,
+  "name": "Build an agent",
+  "line": "Day three: use the stack. Build a small deep research agent, end to end.",
+  "lessons": [
+   {
+    "id": "agent-design",
+    "title": "What you will build",
+    "time": "10 minutes of reading",
+    "goal": "A deep research agent in one Python file. It takes a question and a list of sources, and returns a brief with citations. Each stage uses one part of the toolkit.",
+    "text": [
+     "The agent never talks to a model server directly. Every model call goes to the LiteLLM gateway with a virtual key, which means the guardrail screens it, the Hybrid Router picks the model and Langfuse records it, with no code in the agent for any of that.",
+     "Pages from the web are untrusted input, so the agent reads them inside an Agent Sandbox and only the extracted text comes back."
+    ],
+    "table": {
+     "head": [
+      "Stage",
+      "What the agent does",
+      "Toolkit component it uses"
+     ],
+     "rows": [
+      [
+       "Plan",
+       "Breaks the question into sub-questions",
+       "LiteLLM gateway, Hybrid Router, guardrail"
+      ],
+      [
+       "Gather",
+       "Fetches each source and extracts its text",
+       "Agent Sandbox (warm pool `python-pool`)"
+      ],
+      [
+       "Remember",
+       "Embeds the passages and stores them",
+       "`bge-base-en` embedding model, PostgreSQL + pgvector"
+      ],
+      [
+       "Synthesise",
+       "Answers each sub-question from the closest passages, then writes the brief",
+       "pgvector, LiteLLM gateway, Hybrid Router"
+      ],
+      [
+       "Observe",
+       "Nothing: tracing is automatic",
+       "Langfuse, LiteLLM spend tracking"
+      ]
+     ]
+    },
+    "verify": [
+     "You can say which toolkit component each stage relies on."
+    ],
+    "notes": [
+     "The toolkit has no built-in web search. This agent is given its source URLs; a search tool is something you bring, for example through MCP."
+    ],
+    "links": [
+     [
+      "The deep research solution",
+      "solutions.html#research"
+     ],
+     [
+      "Download research_agent.py",
+      "examples/research_agent.py"
+     ]
+    ],
+    "c": [
+     "litellm",
+     "hybrid-router",
+     "agent-sandbox",
+     "pgvector",
+     "langfuse"
+    ],
+    "src": [
+     "at:README.md",
+     "at:docs/backend-connection-reference.md"
+    ]
+   },
+   {
+    "id": "agent-platform",
+    "title": "Prepare the platform for the agent",
+    "time": "15 minutes, plus the model download",
+    "goal": "Two things the default install does not include: an embedding model, and a key for this agent.",
+    "text": [
+     "Deploy `bge-base-en` from the catalog. `model-manager` registers it with the gateway, so it is called by name like any other model.",
+     "Create a virtual key for the agent, limited to the models it needs and capped by a budget. This is the only credential the agent holds for model access."
+    ],
+    "cmd": [
+     {
+      "t": "Deploy the embedding model",
+      "c": "./model-manager deploy bge-base-en --wait\n./model-manager list --deployed"
+     },
+     {
+      "t": "Create the agent's virtual key",
+      "c": "MK=$(kubectl get secret litellm-master-key -n litellm -o jsonpath='{.data.master_key}' | base64 -d)\nkubectl port-forward -n litellm svc/litellm 4000:4000 &\n\ncurl -s http://localhost:4000/key/generate \\\n  -H \"Authorization: Bearer $MK\" -H \"Content-Type: application/json\" \\\n  -d '{\"models\":[\"hybrid-router\",\"qwen2-5-coder-14b\",\"bge-base-en\"],\"key_alias\":\"research-agent\",\"max_budget\":5,\"duration\":\"30d\"}' | jq -r '.key'"
+     },
+     {
+      "t": "Check the embedding model through the gateway",
+      "c": "curl -s --cacert \"$CA\" --noproxy '*' --resolve \"litellm.$DOMAIN:443:$GATEWAY_IP\" \\\n  https://litellm.$DOMAIN/v1/embeddings \\\n  -H \"Authorization: Bearer <virtual key>\" -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"bge-base-en\",\"input\":\"hello\"}' | jq '.data[0].embedding | length'\n# 768"
+     }
+    ],
+    "verify": [
+     "`./model-manager list --deployed` shows `bge-base-en` and `qwen2-5-coder-14b`.",
+     "The embeddings call returns a vector of length 768."
+    ],
+    "wrong": [
+     [
+      "The embedding model pod stays `Pending`",
+      "Not enough free CPU or memory on any node; see Add, remove and scale models."
+     ],
+     [
+      "`401` with the new key",
+      "The model is not on the key's allow-list, or the key has expired."
+     ]
+    ],
+    "notes": [
+     "Out of the box the Hybrid Router has one chat model to choose from. Deploy a second, such as `qwen3-coder-30b`, and map it to the COMPLEX and REASONING tiers if you want harder prompts routed to a larger model."
+    ],
+    "links": [
+     [
+      "Hybrid Router tiers",
+      "components.html#hybrid-router/config/tier_candidates"
+     ],
+     [
+      "Supported models",
+      "components.html#models"
+     ]
+    ],
+    "c": [
+     "model-manager",
+     "models",
+     "litellm",
+     "hybrid-router"
+    ],
+    "src": [
+     "tm:docs/getting-started/deploy-models.md",
+     "tm:docs/deployment/install-platform.md",
+     "at:docs/multi-node-deployment.md"
+    ]
+   },
+   {
+    "id": "agent-workspace",
+    "title": "Set up the workspace",
+    "time": "15 minutes",
+    "goal": "Run the agent first from the deploy node, where `kubectl` and the CA certificate already are. The sandbox router and pgvector are in-cluster only, so reach them through port-forwards.",
+    "text": [
+     "The agent needs three things from the cluster besides its virtual key: the gateway address and CA certificate, a token for the sandbox router, and the pgvector connection string.",
+     "The router accepts any Kubernetes ServiceAccount token. A token from `kubectl create token` expires, by default after an hour, so create a new one when the router starts answering `401`."
+    ],
+    "cmd": [
+     {
+      "t": "Python environment and the agent",
+      "c": "python3 -m venv ~/research-agent && source ~/research-agent/bin/activate\npip install openai \"psycopg[binary]\" k8s-agent-sandbox==1.0.10\n# save research_agent.py from this site into the current folder"
+     },
+     {
+      "t": "Gateway, from the toolkit-manager folder",
+      "c": "export KUBECONFIG=$(pwd)/env/local/kubeconfig.yaml\nDOMAIN=$(yq '.base_domain_name' env/local/global_config.yaml)\nGATEWAY_IP=$(kubectl get svc -n envoy-gateway-system \\\n  -l gateway.envoyproxy.io/owning-gateway-name=eg-gateway \\\n  -o jsonpath='{.items[0].status.loadBalancer.ingress[0].ip}')\necho \"$GATEWAY_IP litellm.$DOMAIN\" | sudo tee -a /etc/hosts     # the name must resolve here\n\nexport BASE_URL=https://litellm.$DOMAIN/v1\nexport TOKEN=<virtual key from the previous step>\nexport SSL_CERT_FILE=$(pwd)/env/local/logs/toolkit-manager-ca.crt\nexport NO_PROXY=$NO_PROXY,.$DOMAIN,localhost,127.0.0.1           # behind a proxy"
+     },
+     {
+      "t": "Sandbox router and pgvector",
+      "c": "kubectl port-forward -n agent-sandbox-system svc/sandbox-router-svc 8080:8080 &\nkubectl port-forward -n pgvector svc/pgvector 5432:5432 &\n\nexport ROUTER_AUTH_TOKEN=$(kubectl create token default -n agent-sandbox-system)\nexport DATABASE_URL=$(kubectl get secret pgvector-credentials -n pgvector \\\n  -o jsonpath='{.data.DATABASE_URL}' | base64 -d \\\n  | sed 's/pgvector.pgvector.svc.cluster.local/localhost/')"
+     }
+    ],
+    "verify": [
+     "`curl -s http://localhost:8080/healthz` returns `{\"status\":\"ok\"}`.",
+     "`python -c \"import os, psycopg; print(psycopg.connect(os.environ['DATABASE_URL']).execute('select 1').fetchone())\"` prints `(1,)`.",
+     "`python -c \"from openai import OpenAI; import os; print([m.id for m in OpenAI(base_url=os.environ['BASE_URL'], api_key=os.environ['TOKEN']).models.list()])\"` lists the three models on the key."
+    ],
+    "wrong": [
+     [
+      "Certificate error from Python",
+      "`SSL_CERT_FILE` is not set to the toolkit CA certificate."
+     ],
+     [
+      "The gateway call hangs or returns a proxy error page",
+      "The request went to the corporate proxy: add the domain to `NO_PROXY`."
+     ]
+    ],
+    "c": [
+     "agent-sandbox",
+     "pgvector",
+     "edge"
+    ],
+    "src": [
+     "at:docs/agent-sandbox.md",
+     "at:docs/backend-connection-reference.md",
+     "tm:docs/getting-started/deploy-models.md"
+    ]
+   },
+   {
+    "id": "agent-plan",
+    "title": "Plan: call the gateway, let the router pick the model",
+    "time": "10 minutes",
+    "goal": "The first stage turns one question into a few specific sub-questions. It is also the whole of the agent's model integration: a base URL, a key and a model name.",
+    "text": [
+     "The agent asks for the model `hybrid-router`. The router scores the prompt and picks a real model from the matching tier, so the agent's code does not change when models are added or moved between CPU and GPU.",
+     "Small models do not always return clean JSON. The function takes the first list it finds and falls back to the original question, so a bad plan degrades the result instead of crashing the run."
+    ],
+    "cmd": [
+     {
+      "t": "research_agent.py: setup",
+      "c": "import base64, json, os, sys, uuid\n\nimport psycopg\nfrom openai import OpenAI\nfrom k8s_agent_sandbox import SandboxClient\nfrom k8s_agent_sandbox.models import SandboxDirectConnectionConfig\n\nCHAT_MODEL = os.environ.get(\"CHAT_MODEL\", \"hybrid-router\")   # the router picks the real model\nEMBED_MODEL = os.environ.get(\"EMBED_MODEL\", \"bge-base-en\")   # 768-dimension embeddings\nllm = OpenAI(base_url=os.environ[\"BASE_URL\"], api_key=os.environ[\"TOKEN\"])\n\n\ndef ask(system, user, max_tokens=800):\n    \"\"\"One chat call through the gateway.\"\"\"\n    r = llm.chat.completions.create(\n        model=CHAT_MODEL, max_tokens=max_tokens,\n        messages=[{\"role\": \"system\", \"content\": system}, {\"role\": \"user\", \"content\": user}])\n    return (r.choices[0].message.content or \"\").strip()\n"
+     },
+     {
+      "t": "research_agent.py: plan",
+      "c": "def plan(question, n=3):\n    \"\"\"Break the question into a few specific sub-questions.\"\"\"\n    text = ask(\"You plan research. Reply with a JSON list of strings and nothing else.\",\n               f\"Break this question into {n} specific sub-questions:\\n{question}\", 300)\n    try:\n        subs = json.loads(text[text.index(\"[\"): text.rindex(\"]\") + 1])\n        return [str(s) for s in subs][:n] or [question]\n    except ValueError:            # the model did not return a list: research the question as it is\n        return [question]\n"
+     }
+    ],
+    "verify": [
+     "`python -c \"import research_agent as a; print(a.plan('How does NUMA-aware CPU pinning affect LLM inference throughput?'))\"` prints a list of three sub-questions."
+    ],
+    "wrong": [
+     [
+      "The list has one item, the original question",
+      "The model did not return a JSON list. Try again, or set `CHAT_MODEL` to a specific larger model."
+     ],
+     [
+      "`404` No matching route found",
+      "`hybrid-router` is not on the key's allow-list, or `hybrid_router_enabled` is off."
+     ]
+    ],
+    "links": [
+     [
+      "How the router chooses",
+      "components.html#hybrid-router"
+     ],
+     [
+      "The request path",
+      "flows.html#request"
+     ]
+    ],
+    "c": [
+     "litellm",
+     "hybrid-router",
+     "guardrails"
+    ],
+    "src": [
+     "tm:docs/reference/integration.md",
+     "at:docs/hybrid-router.md"
+    ]
+   },
+   {
+    "id": "agent-gather",
+    "title": "Gather: read the sources inside a sandbox",
+    "time": "15 minutes",
+    "goal": "Fetching and parsing pages from the internet is the riskiest thing this agent does. It happens in a sandbox, and only text comes back.",
+    "text": [
+     "`create_sandbox` claims a ready pod from the warm pool `python-pool`, so there is no start-up wait. The agent adds the router token to the sandbox's HTTP session, runs a small fetch script once per source, and always terminates the sandbox at the end.",
+     "`commands.run` starts a command without a shell, so the pipe is wrapped in `sh -c`. The script and the URL are passed base64-encoded so that nothing in a URL can break out of the command line.",
+     "Sandbox code reaches public addresses only. Private ranges, the node, the Kubernetes API and cluster services are blocked, which is what stops a malicious page from turning the sandbox against the cluster."
+    ],
+    "cmd": [
+     {
+      "t": "research_agent.py: gather",
+      "c": "# Runs inside the sandbox: fetch one page and print its visible text.\nFETCH = r'''\nimport base64, html.parser, sys, urllib.request\nclass Text(html.parser.HTMLParser):\n    def __init__(self):\n        super().__init__(); self.out = []; self.skip = 0\n    def handle_starttag(self, tag, attrs):\n        if tag in (\"script\", \"style\", \"noscript\"): self.skip += 1\n    def handle_endtag(self, tag):\n        if tag in (\"script\", \"style\", \"noscript\") and self.skip: self.skip -= 1\n    def handle_data(self, data):\n        if not self.skip and data.strip(): self.out.append(data.strip())\nurl = base64.b64decode(sys.argv[1]).decode()\nreq = urllib.request.Request(url, headers={\"User-Agent\": \"research-agent\"})\nraw = urllib.request.urlopen(req, timeout=30).read(2000000).decode(\"utf-8\", \"replace\")\np = Text(); p.feed(raw); print(\" \".join(p.out)[:60000])\n'''\n\n\ndef gather(urls):\n    \"\"\"Read every source inside one sandbox, so untrusted pages never touch this machine.\"\"\"\n    client = SandboxClient(connection_config=SandboxDirectConnectionConfig(\n        api_url=os.environ.get(\"SANDBOX_URL\", \"http://localhost:8080\")))\n    sandbox = client.create_sandbox(warmpool=\"python-pool\", namespace=\"agent-sandbox-system\")\n    sandbox.connector.session.headers[\"Authorization\"] = f\"Bearer {os.environ['ROUTER_AUTH_TOKEN']}\"\n    script = base64.b64encode(FETCH.encode()).decode()\n    pages = {}\n    try:\n        for url in urls:\n            arg = base64.b64encode(url.encode()).decode()\n            # commands.run starts without a shell, so wrap the pipe in sh -c\n            r = sandbox.commands.run(f'sh -c \"echo {script} | base64 -d | python3 - {arg}\"')\n            if (r.stdout or \"\").strip():\n                pages[url] = r.stdout\n            else:\n                print(f\"  skipped {url}: {(getattr(r, 'stderr', '') or '').strip()[-200:]}\", file=sys.stderr)\n    finally:\n        sandbox.terminate()\n    return pages\n"
+     }
+    ],
+    "verify": [
+     "`python -c \"import research_agent as a; print({u: len(t) for u, t in a.gather(['https://example.com']).items()})\"` prints the URL with a character count.",
+     "`kubectl get pods -n agent-sandbox-system` shows the warm pool back at its full size shortly afterwards."
+    ],
+    "wrong": [
+     [
+      "`401` from the router",
+      "The ServiceAccount token is missing or has expired; create a new one."
+     ],
+     [
+      "Every source is skipped",
+      "The sandbox cannot reach the address. Private addresses are blocked by design, and that includes a corporate proxy on a private address."
+     ],
+     [
+      "`create_sandbox` waits a long time",
+      "The warm pool is empty: `kubectl get sandboxwarmpool -n agent-sandbox-system`."
+     ]
+    ],
+    "notes": [
+     "For sources you do not trust at all, the same code runs in a Kata microVM sandbox by switching to the Kata warm pool."
+    ],
+    "links": [
+     [
+      "Running agent-written code safely",
+      "flows.html#code"
+     ],
+     [
+      "Kata microVM sandboxes",
+      "components.html#kata"
+     ]
+    ],
+    "c": [
+     "agent-sandbox",
+     "kata"
+    ],
+    "src": [
+     "at:docs/agent-sandbox.md",
+     "at:docs/backend-connection-reference.md"
+    ]
+   },
+   {
+    "id": "agent-memory",
+    "title": "Remember: embeddings and pgvector",
+    "time": "15 minutes",
+    "goal": "Pages are too long to hand to a model whole. Store them as passages with embeddings, and pull back only the passages that match each sub-question.",
+    "text": [
+     "`embed` calls the gateway's embeddings endpoint with the same key as the chat calls. `remember` cuts each page into passages, embeds them in batches and inserts them into a `vector(768)` column, which is the size `bge-base-en` produces.",
+     "`recall` orders by `<=>`, pgvector's cosine distance, and returns the closest passages for one run. Every run gets its own ID, so earlier research stays in the table and can be reused."
+    ],
+    "cmd": [
+     {
+      "t": "research_agent.py: memory",
+      "c": "def embed(texts):\n    r = llm.embeddings.create(model=EMBED_MODEL, input=texts)\n    return [d.embedding for d in r.data]\n\n\ndef vec(v):\n    return \"[\" + \",\".join(f\"{x:.6f}\" for x in v) + \"]\"\n\n\ndef remember(db, run, pages, size=1200):\n    \"\"\"Chunk each page, embed the chunks and store them in pgvector.\"\"\"\n    db.execute(\"CREATE TABLE IF NOT EXISTS research_chunks (\"\n               \"id bigserial PRIMARY KEY, run text, url text, chunk text, embedding vector(768))\")\n    for url, text in pages.items():\n        chunks = [text[i:i + size] for i in range(0, len(text), size)][:40]\n        for i in range(0, len(chunks), 16):\n            batch = chunks[i:i + 16]\n            for chunk, e in zip(batch, embed(batch)):\n                db.execute(\"INSERT INTO research_chunks (run, url, chunk, embedding) \"\n                           \"VALUES (%s, %s, %s, %s::vector)\", (run, url, chunk, vec(e)))\n    db.commit()\n\n\ndef recall(db, run, query, k=4):\n    \"\"\"The k passages closest in meaning to the query.\"\"\"\n    return db.execute(\"SELECT url, chunk FROM research_chunks WHERE run = %s \"\n                      \"ORDER BY embedding <=> %s::vector LIMIT %s\",\n                      (run, vec(embed([query])[0]), k)).fetchall()\n"
+     }
+    ],
+    "verify": [
+     "After a run, `SELECT run, count(*) FROM research_chunks GROUP BY run;` shows the passages stored for it."
+    ],
+    "wrong": [
+     [
+      "`type \"vector\" does not exist`",
+      "The extension is not enabled in this database. `./toolkit_manager.sh validate agent-toolkit` checks the pgvector extension."
+     ],
+     [
+      "`expected 768 dimensions`",
+      "A different embedding model is in use; change the column size to match it."
+     ]
+    ],
+    "links": [
+     [
+      "Memory and retrieval flow",
+      "flows.html#memory"
+     ]
+    ],
+    "c": [
+     "pgvector",
+     "models"
+    ],
+    "src": [
+     "at:docs/backend-connection-reference.md",
+     "tm:docs/reference/integration.md"
+    ]
+   },
+   {
+    "id": "agent-run",
+    "title": "Synthesise, and run it end to end",
+    "time": "5 to 15 minutes per run",
+    "goal": "The last stage answers each sub-question from its closest passages, then writes one brief that keeps the citations.",
+    "text": [
+     "Each answer is restricted to numbered passages and told to say so when they do not answer the question. The final call only merges the notes. Keeping the model inside retrieved text is what makes the citations checkable.",
+     "The example run uses three public guides from the toolkit's own repositories as sources."
+    ],
+    "cmd": [
+     {
+      "t": "research_agent.py: synthesise",
+      "c": "def research(question, urls):\n    run = uuid.uuid4().hex[:8]\n    subs = plan(question)\n    print(f\"plan: {len(subs)} sub-questions\", file=sys.stderr)\n    pages = gather(urls)\n    if not pages:\n        sys.exit(\"No source could be read.\")\n    print(f\"gathered: {len(pages)} of {len(urls)} sources\", file=sys.stderr)\n\n    sources, notes = [], []\n    with psycopg.connect(os.environ[\"DATABASE_URL\"]) as db:\n        remember(db, run, pages)\n        for sub in subs:\n            passages = []\n            for url, chunk in recall(db, run, sub):\n                if url not in sources:\n                    sources.append(url)\n                passages.append(f\"[{sources.index(url) + 1}] {chunk}\")\n            answer = ask(\"Answer only from the numbered passages and cite them as [n]. \"\n                         \"If they do not answer the question, say so.\",\n                         f\"Question: {sub}\\n\\nPassages:\\n\" + \"\\n\\n\".join(passages), 500)\n            notes.append(f\"## {sub}\\n{answer}\")\n\n    report = ask(\"You write concise research briefs. Keep every [n] citation. \"\n                 \"Do not add facts that are not in the notes.\",\n                 f\"Question: {question}\\n\\nNotes:\\n\" + \"\\n\\n\".join(notes), 1200)\n    return report + \"\\n\\nSources\\n\" + \"\\n\".join(f\"[{i + 1}] {u}\" for i, u in enumerate(sources))\n\n\nif __name__ == \"__main__\":\n    if len(sys.argv) < 3:\n        sys.exit('usage: research_agent.py \"<question>\" <url> [<url> ...]')\n    print(research(sys.argv[1], sys.argv[2:]))\n"
+     },
+     {
+      "t": "Run it",
+      "c": "python research_agent.py \\\n  \"How does NUMA-aware CPU pinning affect LLM inference throughput on Xeon?\" \\\n  https://raw.githubusercontent.com/intel/agent-toolkit/main/docs/xeon-model-configuration.md \\\n  https://raw.githubusercontent.com/intel/enterprise-inference/main/docs/reference/cpu-pinning.md \\\n  https://raw.githubusercontent.com/intel/toolkit-manager/main/docs/configuration/nri-cpu-balloons.md"
+     },
+     {
+      "t": "What to expect",
+      "c": "plan: 3 sub-questions\ngathered: 3 of 3 sources\n<a brief of a few paragraphs, with [1] [2] [3] citations>\n\nSources\n[1] https://raw.githubusercontent.com/...\n[2] https://raw.githubusercontent.com/...\n[3] https://raw.githubusercontent.com/..."
+     }
+    ],
+    "verify": [
+     "The run prints the plan and gather lines, then a brief whose citations match the numbered sources.",
+     "Opening a cited source confirms the claim it is attached to."
+    ],
+    "wrong": [
+     [
+      "`No source could be read.`",
+      "See Gather: the sandbox could not reach any source."
+     ],
+     [
+      "A request fails with a context-length error",
+      "Lower `k` in `recall` or `size` in `remember`."
+     ],
+     [
+      "Slow on CPU",
+      "Expected for a 14B model: the run makes five chat calls. Lower `max_tokens`, or route simple calls to a smaller model."
+     ]
+    ],
+    "notes": [
+     "This example was written for this site. Its logic was exercised against stand-ins for the gateway, sandbox and database; it has not been run on a live stack, so treat the first run as a test."
+    ],
+    "links": [
+     [
+      "Download research_agent.py",
+      "examples/research_agent.py"
+     ]
+    ],
+    "c": [
+     "litellm",
+     "hybrid-router",
+     "pgvector",
+     "agent-sandbox"
+    ],
+    "src": [
+     "tm:docs/reference/integration.md",
+     "at:docs/agent-sandbox.md"
+    ]
+   },
+   {
+    "id": "agent-observe",
+    "title": "Watch the run in Langfuse and LiteLLM",
+    "time": "10 minutes",
+    "goal": "The agent has no logging or metrics code. See what the platform recorded about it anyway.",
+    "text": [
+     "LiteLLM sends a trace to Langfuse for every call, with the model the router picked, the tokens and the latency. One run of this agent produces five chat traces and the embedding calls.",
+     "LiteLLM also tracks spend against the virtual key, so the budget you set when creating the key is enforced per agent."
+    ],
+    "cmd": [
+     {
+      "t": "Sign in to Langfuse at https://langfuse.<domain>, project inference",
+      "c": "kubectl get secret langfuse-secrets -n langfuse -o jsonpath='{.data.admin_email}' | base64 -d; echo\nkubectl get secret langfuse-secrets -n langfuse -o jsonpath='{.data.admin_password}' | base64 -d; echo"
+     },
+     {
+      "t": "Spend per key, and the router's decisions",
+      "c": "curl -s \"http://localhost:4000/key/list?return_full_object=true\" -H \"Authorization: Bearer $MK\" | jq .\n\nkubectl logs -n litellm deploy/litellm -c litellm --since=15m | grep -i hybrid"
+     }
+    ],
+    "verify": [
+     "Langfuse shows the run's calls, each with a model name, token counts and latency.",
+     "The `research-agent` key shows spend above zero."
+    ],
+    "wrong": [
+     [
+      "No traces in Langfuse",
+      "Check that the calls went to `litellm.<domain>`, and that `langfuse_enabled` is not `false`."
+     ]
+    ],
+    "links": [
+     [
+      "Langfuse",
+      "components.html#langfuse"
+     ],
+     [
+      "Dashboards and logs",
+      "components.html#obs"
+     ]
+    ],
+    "c": [
+     "langfuse",
+     "litellm",
+     "obs"
+    ],
+    "src": [
+     "at:docs/single-node-deployment.md",
+     "tm:docs/reference/integration.md",
+     "tm:docs/deployment/install-platform.md"
+    ]
+   },
+   {
+    "id": "agent-production",
+    "title": "Move it into the cluster, then grow it",
+    "time": "Half a day",
+    "goal": "The same file runs as a pod. What changes is where the addresses and credentials come from, and one platform setting.",
+    "text": [
+     "Shared backends are reachable from any namespace labelled for the ambient mesh. LiteLLM additionally admits only the namespaces listed in `litellm_allowed_namespaces`, so add the agent's namespace there and re-run the install.",
+     "Inside the cluster there are no port-forwards and no CA file: the agent uses the in-cluster service addresses, its own ServiceAccount token for the sandbox router, and Secrets for the virtual key and the database URL."
+    ],
+    "table": {
+     "head": [
+      "Setting",
+      "On the deploy node",
+      "In the cluster"
+     ],
+     "rows": [
+      [
+       "`BASE_URL`",
+       "`https://litellm.<domain>/v1`",
+       "`http://litellm.litellm.svc.cluster.local:4000/v1`"
+      ],
+      [
+       "`SANDBOX_URL`",
+       "`http://localhost:8080`",
+       "`http://sandbox-router-svc.agent-sandbox-system.svc.cluster.local:8080`"
+      ],
+      [
+       "`DATABASE_URL`",
+       "Secret value with `localhost`",
+       "Secret `pgvector-credentials` as it is"
+      ],
+      [
+       "`ROUTER_AUTH_TOKEN`",
+       "`kubectl create token`",
+       "The pod's own ServiceAccount token"
+      ],
+      [
+       "`SSL_CERT_FILE`",
+       "Toolkit CA certificate",
+       "Not needed"
+      ]
+     ]
+    },
+    "cmd": [
+     {
+      "t": "Platform side",
+      "c": "kubectl create namespace research\nkubectl label namespace research istio.io/dataplane-mode=ambient\n\n# env/local/config.agent-toolkit.yaml: add the namespace to the list LiteLLM admits\nlitellm_allowed_namespaces:\n  - \"{{ gateway_namespace | default('envoy-gateway-system') }}\"\n  - \"{{ litellm_namespace | default('litellm') }}\"\n  - \"{{ agent_sandbox_namespace }}\"\n  - \"{{ kuberay_namespace }}\"\n  - \"research\"\n\n./toolkit_manager.sh install agent-toolkit --env local\n\nkubectl -n research create secret generic research-agent \\\n  --from-literal=TOKEN=<virtual key> \\\n  --from-literal=DATABASE_URL=\"$(kubectl get secret pgvector-credentials -n pgvector -o jsonpath='{.data.DATABASE_URL}' | base64 -d)\""
+     }
+    ],
+    "verify": [
+     "A pod in the `research` namespace gets a model list from `http://litellm.litellm.svc.cluster.local:4000/v1/models` with the virtual key.",
+     "The same run completes from inside the cluster with no port-forward."
+    ],
+    "wrong": [
+     [
+      "The pod cannot reach LiteLLM",
+      "The namespace is not in `litellm_allowed_namespaces`, or is not labelled for the ambient mesh."
+     ]
+    ],
+    "notes": [
+     "Where to take it next, each with a switch already in the toolkit: fetch sources in parallel with KubeRay (`kuberay_enabled: true`), isolate untrusted sources in Kata microVMs (`kata_containers_enabled: true`), checkpoint long runs in Redis Stack, and add a search tool through MCP so the agent finds its own sources."
+    ],
+    "links": [
+     [
+      "Parallel tool fan-out",
+      "flows.html#fanout"
+     ],
+     [
+      "KubeRay",
+      "components.html#kuberay"
+     ],
+     [
+      "Redis Stack",
+      "components.html#redis"
+     ],
+     [
+      "MCP and tools",
+      "components.html#mcp"
+     ]
+    ],
+    "c": [
+     "litellm",
+     "kuberay",
+     "kata",
+     "redis",
+     "mcp"
+    ],
+    "src": [
+     "at:config.yaml",
+     "at:docs/backend-connection-reference.md",
+     "at:docs/openshell.md",
+     "at:docs/kuberay.md"
+    ]
+   }
+  ]
  }
 ];
 
