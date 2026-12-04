@@ -25,7 +25,7 @@
   };
 
   /* ── chrome ── */
-  const NAV = [['index.html', 'Overview'], ['components.html', 'Components'], ['flows.html', 'Flows'], ['personas.html', 'Personas'], ['solutions.html', 'Solutions'], ['deploy.html', 'Deploy']];
+  const NAV = [['index.html', 'Overview'], ['components.html', 'Components'], ['flows.html', 'Flows'], ['personas.html', 'Personas'], ['solutions.html', 'Solutions'], ['deploy.html', 'Deploy'], ['learn.html', 'Learn']];
   function chrome() {
     const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     const header = document.createElement('header');
@@ -251,9 +251,62 @@
   }
 
 
+  /* ── learning path ── */
+  function pageLearn() {
+    const side = $('#learn-side'), out = $('#learn-out'); if (!side) return;
+    const all = D.learn.flatMap(p => p.lessons.map(l => ({ l, p })));
+    const done = new Set(store.get('atk-learn', '').split(',').filter(Boolean));
+    const save = () => store.set('atk-learn', [...done].join(','));
+    const copy = text => {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+      const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.append(t); t.select(); try { document.execCommand('copy'); } catch (e) { /* no clipboard */ } t.remove();
+    };
+    const draw = () => {
+      const id = (location.hash || '').slice(1);
+      const i = Math.max(all.findIndex(x => x.l.id === id), 0), { l, p } = all[i], prev = all[i - 1], next = all[i + 1];
+      const n = all.filter(x => done.has(x.l.id)).length;
+      side.innerHTML = `<div class="progress"><b>${n} of ${all.length} steps done</b><div class="bar"><i style="width:${Math.round(100 * n / all.length)}%"></i></div></div>` +
+        D.learn.map(ph => `<h4>${ph.n}. ${esc(ph.name)}</h4>${ph.lessons.map(x => `<a href="#${x.id}" aria-current="${x.id === l.id}"><span class="tick${done.has(x.id) ? ' on' : ''}" aria-hidden="true"></span><span>${esc(x.title)}</span></a>`).join('')}`).join('') +
+        `<button type="button" class="btn sm" data-reset style="margin-top:16px">Reset progress</button>`;
+      const tbl = t => `<div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      out.innerHTML = `<div class="card step lesson">
+        <span class="actor">Phase ${p.n} · ${esc(p.name)} · Step ${i + 1} of ${all.length}</span>
+        <h2>${esc(l.title)}</h2>
+        <p class="lede">${fmt(l.goal)}</p>
+        ${l.time ? `<p class="small muted"><strong>Time:</strong> ${esc(l.time)}</p>` : ''}
+        ${l.text.map(t => `<p>${fmt(t)}</p>`).join('')}
+        ${l.table ? tbl(l.table) : ''}
+        ${(l.cmd || []).map((c, k) => `<div class="cmd"><div class="cmd-h"><span>${esc(c.t)}</span><button type="button" class="btn sm" data-copy="${k}">Copy</button></div><pre><code>${esc(c.c)}</code></pre></div>`).join('')}
+        <div class="value"><strong>You know it worked when</strong><ul>${l.verify.map(v => `<li>${fmt(v)}</li>`).join('')}</ul></div>
+        ${l.wrong ? `<h4>If it goes wrong</h4>${tbl({ head: ['Symptom', 'What to do'], rows: l.wrong })}` : ''}
+        ${(l.notes || []).map(x => `<div class="note">${fmt(x)}</div>`).join('')}
+        ${l.c && l.c.length ? `<h4>Components in this step</h4><div class="chips" style="margin-bottom:14px">${l.c.map(chip).join('')}</div>` : ''}
+        ${l.links ? `<p class="small">${l.links.map(k => `<a href="${k[1]}">${esc(k[0])} →</a>`).join(' &nbsp; ')}</p>` : ''}
+        <p class="small muted"><span class="tag fact">Repo fact</span> Sources: ${l.src.map(srcLink).join(', ')}</p>
+        <div class="controls">
+          ${prev ? `<a class="btn" href="#${prev.l.id}">← Back</a>` : ''}
+          <button type="button" class="btn${done.has(l.id) ? '' : ' primary'}" data-done>${done.has(l.id) ? 'Mark as not done' : next ? 'Mark done and continue →' : 'Mark done'}</button>
+          ${next ? `<a class="btn" href="#${next.l.id}">Skip →</a>` : ''}
+          <span class="count">${esc(p.line)}</span>
+        </div></div>`;
+      out.onclick = e => {
+        const c = e.target.closest('[data-copy]');
+        if (c) { copy(l.cmd[+c.dataset.copy].c); c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1500); return; }
+        if (e.target.closest('[data-done]')) {
+          if (done.has(l.id)) { done.delete(l.id); save(); draw(); }
+          else { done.add(l.id); save(); if (next) location.hash = next.l.id; else draw(); }
+        }
+      };
+    };
+    side.addEventListener('click', e => { if (e.target.closest('[data-reset]')) { done.clear(); save(); draw(); } });
+    window.addEventListener('hashchange', () => { draw(); window.scrollTo({ top: 0 }); });
+    draw();
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     chrome();
-    pageIndex(); pageComponents(); pageFlows(); pagePersonas(); pageSolutions(); pageDeploy();
-    if (location.hash && !/components|flows|solutions/.test(location.pathname)) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+    pageIndex(); pageComponents(); pageFlows(); pagePersonas(); pageSolutions(); pageDeploy(); pageLearn();
+    if (location.hash && !/components|flows|solutions|learn/.test(location.pathname)) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   });
 })();

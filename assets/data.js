@@ -1192,7 +1192,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
     { id: 'platform', name: 'Platform / infrastructure engineer', kind: 'Builds', asks: 'How do I install it, size it and keep it healthy?',
       cares: ['Repeatable install on bare metal or an existing cluster', 'CPU and memory sizing per model', 'Upgrades, backup and teardown'],
       gets: ['One CLI with layered install, validate and teardown, and isolated environments per stage.', 'NUMA-aware pinning and a model catalog that sizes CPU and memory, with pre-flight checks.', 'A switch per optional service, and a kubeconfig path to use your own cluster.'],
-      start: [['Install flow', 'flows.html#install'], ['Deploy & configure', 'deploy.html'], ['NRI CPU balloons', 'components.html#nri']], comps: ['installer', 'kubernetes', 'nri', 'model-manager', 'validate'] },
+      start: [['Learning path', 'learn.html'], ['Install flow', 'flows.html#install'], ['Deploy & configure', 'deploy.html'], ['NRI CPU balloons', 'components.html#nri']], comps: ['installer', 'kubernetes', 'nri', 'model-manager', 'validate'] },
     { id: 'dev', name: 'AI / agent developer', kind: 'Uses', asks: 'What do I point my framework at?',
       cares: ['A stable OpenAI-compatible endpoint', 'Tool calling that works', 'Memory, code execution and traces without building them'],
       gets: ['A base URL and a virtual key that work with LangGraph, CrewAI, the OpenAI Agents SDK and others.', 'A tool-calling model on install, with parsers matched to each model family.', 'Redis, pgvector, a sandbox SDK and Langfuse traces, each one a connection string away.'],
@@ -1322,5 +1322,1015 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
   };
   solutions.forEach(s => { s.steps = solutionSteps[s.id]; });
 
-  return { meta, links, blocks, components, flows, personas, solutions };
+  /* Learning path for an infrastructure engineer: bring the stack up and run it. */
+  const learn = [
+ {
+  "n": 1,
+  "name": "Plan",
+  "line": "Decide what you are installing and get the machines ready.",
+  "lessons": [
+   {
+    "id": "what",
+    "title": "Know what you are installing",
+    "time": "10 minutes of reading",
+    "goal": "One command installs four layers in order. Know them before you start, because every later command names one of them.",
+    "text": [
+     "Toolkit Manager installs **infrastructure** (Kubernetes and storage), then **platform** (certificates, mesh, gateway, database, sign-in, observability, CPU pinning), then **inference** (model serving, the LiteLLM gateway, Langfuse), then the **agent-toolkit** layer (sandboxes, memory stores, guardrail, router).",
+     "Installing `agent-toolkit` pulls in the three layers below it automatically. Each layer and each component can also be installed, validated or removed on its own."
+    ],
+    "table": {
+     "head": [
+      "Installed by default",
+      "Switch"
+     ],
+     "rows": [
+      [
+       "LiteLLM gateway with virtual keys, Hybrid Router, Langfuse",
+       "`auth_type: \"litellm_vkey\"`"
+      ],
+      [
+       "Content-safety guardrail with the `qwen3guard` model",
+       "`guardrails_enabled`"
+      ],
+      [
+       "Default model `qwen2-5-coder-14b`",
+       "`llm_services_autodeploy_models`"
+      ],
+      [
+       "Redis Stack and pgvector",
+       "`redis_stack_enabled`, `pgvector_enabled`"
+      ],
+      [
+       "Agent Sandbox with warm pools",
+       "`agent_sandbox_enabled`"
+      ],
+      [
+       "Off until you switch them on: Kata microVMs, OpenShell, KubeRay, vLLM Semantic Router",
+       "`kata_containers_enabled`, `openshell_enabled`, `kuberay_enabled`, `vllm_sr_enabled`"
+      ]
+     ]
+    },
+    "verify": [
+     "You can name the four layers in order and say which one a given component belongs to."
+    ],
+    "links": [
+     [
+      "Architecture",
+      "index.html#arch"
+     ],
+     [
+      "All components",
+      "components.html"
+     ]
+    ],
+    "c": [
+     "installer",
+     "kubernetes",
+     "platform"
+    ],
+    "src": [
+     "tm:docs/getting-started/agent-toolkit.md",
+     "tm:docs/reference/cli.md"
+    ]
+   },
+   {
+    "id": "size",
+    "title": "Size the hardware",
+    "time": "Planning",
+    "goal": "Memory, not core count, decides which models you can serve. Size for the models first and the platform second.",
+    "text": [
+     "The default install serves two models on Xeon: the chat model `qwen2-5-coder-14b` and the small guard model `qwen3guard`. The Agent Toolkit guide asks for at least 128 GiB available to a model pod at tensor-parallel size 1 or 2, and 256 GiB at size 4 or above.",
+     "Intel AMX is required for the CPU model pods by default (`require_amx: true`), which in practice means 4th Gen Intel Xeon or later."
+    ],
+    "table": {
+     "head": [
+      "What you run",
+      "CPU cores",
+      "RAM",
+      "Disk"
+     ],
+     "rows": [
+      [
+       "Platform and observability only",
+       "16",
+       "32 GB",
+       "200 GB"
+      ],
+      [
+       "Inference with a 3B model",
+       "32",
+       "64 GB",
+       "300 GB"
+      ],
+      [
+       "Inference with an 8B model",
+       "64",
+       "128 GB",
+       "400 GB"
+      ],
+      [
+       "Agent Toolkit guide, minimum",
+       "48",
+       "see model memory above",
+       "150 GB"
+      ],
+      [
+       "Agent Toolkit guide, recommended",
+       "96+",
+       "see model memory above",
+       "200 GB"
+      ]
+     ]
+    },
+    "notes": [
+     "The two repositories give different minimums. The first three rows are from the Toolkit Manager prerequisites, the last two from the Agent Toolkit prerequisites. Plan from the model footprint table in the Xeon model configuration guide, which gives about 214 GiB for `qwen2-5-coder-14b` at TP=4."
+    ],
+    "verify": [
+     "Every node that will serve a model has AMX and enough free memory for that model's pod.",
+     "You have a disk budget for container images and model weights."
+    ],
+    "links": [
+     [
+      "Supported models and sizing",
+      "components.html#models"
+     ],
+     [
+      "CPU pinning",
+      "components.html#nri"
+     ]
+    ],
+    "c": [
+     "models",
+     "nri"
+    ],
+    "src": [
+     "tm:docs/getting-started/prerequisites.md",
+     "at:docs/prerequisites.md",
+     "at:docs/xeon-model-configuration.md"
+    ]
+   },
+   {
+    "id": "nodes",
+    "title": "Prepare the nodes",
+    "time": "30 minutes per cluster",
+    "goal": "Most failed installs trace back to a node that was not ready. Fix these before you run anything.",
+    "text": [
+     "Use Ubuntu 22.04 or 24.04 on x86_64 (Toolkit Manager also supports RHEL 8 and Rocky Linux 8). Log in as a non-root user with `sudo`; passwordless `sudo` is easiest. `git` and `curl` must already be installed.",
+     "**Remove Docker from cluster nodes.** Kubespray uses containerd and deletes Docker and its data while installing, so the installer refuses a node that has a `docker.service` unit.",
+     "For more than one node, set up key-based SSH from the installer host to every node, and make sure every node's clock is synchronised. The installer host must also reach the API server on port 6443."
+    ],
+    "cmd": [
+     {
+      "t": "Raise the inotify limits on every node",
+      "c": "sudo tee /etc/sysctl.d/90-inotify.conf > /dev/null <<'EOF'\nfs.inotify.max_user_instances = 8192\nfs.inotify.max_user_watches   = 1048576\nEOF\nsudo sysctl --system"
+     },
+     {
+      "t": "Multi-node: key-based SSH and time sync",
+      "c": "ssh-keygen -t rsa -b 4096            # leave the passphrase empty\nssh-copy-id <user>@<node-ip>           # repeat for every node\nssh <user>@<node-ip> hostname          # must not ask for a password\ntimedatectl status | grep synchronized # on every node: yes"
+     }
+    ],
+    "verify": [
+     "`systemctl status docker` reports no such unit on every cluster node.",
+     "`ssh <user>@<node> hostname` returns without a password prompt for every node.",
+     "`timedatectl` shows the clock synchronised on every node."
+    ],
+    "wrong": [
+     [
+      "A node still has Docker",
+      "Remove it, or use a different node. Its data in `/var/lib/docker` is deleted if the install proceeds."
+     ],
+     [
+      "Clocks differ by more than 60 seconds",
+      "Start `chrony` or `systemd-timesyncd`. Clock skew causes etcd and TLS failures that are hard to diagnose."
+     ]
+    ],
+    "c": [
+     "kubernetes"
+    ],
+    "src": [
+     "tm:docs/getting-started/prerequisites.md",
+     "at:docs/prerequisites.md"
+    ]
+   },
+   {
+    "id": "names",
+    "title": "Plan names, certificates and credentials",
+    "time": "Planning",
+    "goal": "Every service gets its own host name under one base domain, all pointing at one gateway IP. Decide the domain and the certificate approach now.",
+    "text": [
+     "The default base domain is `inteltoolkits.ai` and the default TLS is a self-signed CA written to `env/<name>/logs/toolkit-manager-ca.crt`. That is enough for a first install.",
+     "For production, use a registered domain with DNS records pointing at the gateway, and a wildcard or multi-SAN certificate from your CA that covers every service host name.",
+     "Get a Hugging Face token if you will serve gated models such as Llama, Mistral or Gemma. The Keycloak and Grafana admin passwords are generated on first install; to choose them, set `keycloak_admin_password` and `observability_grafana_admin_password` before installing."
+    ],
+    "table": {
+     "head": [
+      "Host name",
+      "Service"
+     ],
+     "rows": [
+      [
+       "`litellm.<domain>`",
+       "GenAI gateway that agents call"
+      ],
+      [
+       "`litellm-ui.<domain>/ui/`",
+       "LiteLLM admin UI"
+      ],
+      [
+       "`langfuse.<domain>`",
+       "Trace UI"
+      ],
+      [
+       "`keycloak.<domain>`",
+       "Sign-in"
+      ],
+      [
+       "`grafana.<domain>`",
+       "Dashboards and logs"
+      ],
+      [
+       "`headlamp.<domain>`",
+       "Kubernetes web console"
+      ]
+     ]
+    },
+    "verify": [
+     "You know the base domain you will use and who issues its certificate.",
+     "You have a Hugging Face token if any gated model is on your list."
+    ],
+    "c": [
+     "edge",
+     "keycloak"
+    ],
+    "src": [
+     "at:docs/prerequisites.md",
+     "tm:docs/getting-started/quickstart.md",
+     "tm:docs/getting-started/prerequisites.md"
+    ]
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "name": "Install",
+  "line": "Four commands take a prepared machine to a running stack.",
+  "lessons": [
+   {
+    "id": "configure",
+    "title": "Get Toolkit Manager and prepare the machine",
+    "time": "10 minutes",
+    "goal": "Clone the installer and let it install the tools it needs. You do this once per installer machine.",
+    "text": [
+     "`configure` installs Python 3.11 or newer, `yq`, `kubectl` and `helm` with `sudo`. It lists the changes first and asks you to confirm. Run every later command from this folder.",
+     "The script was formerly called `es_auto_installer.sh`, and the repository `enterprise-ai-solutions`. The old names still work, and the Agent Toolkit guides still use them."
+    ],
+    "cmd": [
+     {
+      "t": "On the installer machine",
+      "c": "git clone https://github.com/intel/toolkit-manager.git\ncd toolkit-manager\n./toolkit_manager.sh configure      # answer y"
+     }
+    ],
+    "verify": [
+     "The run ends with `configure: done.`",
+     "`kubectl version --client`, `helm version` and `yq --version` all answer."
+    ],
+    "wrong": [
+     [
+      "It stops on an unsupported operating system",
+      "Install Python 3.11+, `yq`, `kubectl` and `helm` by hand, then skip `configure`."
+     ],
+     [
+      "Downloads fail behind a proxy",
+      "Export `http_proxy` and `https_proxy` in the shell for this step; the stack's own proxy settings are set in the next lessons."
+     ]
+    ],
+    "c": [
+     "installer"
+    ],
+    "src": [
+     "tm:docs/reference/cli.md",
+     "tm:docs/getting-started/quickstart.md"
+    ]
+   },
+   {
+    "id": "init",
+    "title": "Create the environment",
+    "time": "5 minutes",
+    "goal": "An environment is one deployment's settings, kept in `env/<name>/`. Create it for the agent toolkit.",
+    "text": [
+     "`init agent-toolkit` clones the inference and Agent Toolkit repositories into `ext/` at pinned revisions and seeds the settings files. A file that already exists is never overwritten.",
+     "The default environment name is `local`. Use `--env prod` (or any name) to keep several deployments apart; each has its own config, inventory and kubeconfig."
+    ],
+    "cmd": [
+     {
+      "t": "Create env/local/",
+      "c": "./toolkit_manager.sh init agent-toolkit\nls env/local/"
+     }
+    ],
+    "table": {
+     "head": [
+      "File in `env/<name>/`",
+      "What it holds"
+     ],
+     "rows": [
+      [
+       "`global_config.yaml`",
+       "Platform-wide settings: domain, proxy, storage, optional services"
+      ],
+      [
+       "`config.inference.yaml`",
+       "Inference layer: access mode, routers"
+      ],
+      [
+       "`config.agent-toolkit.yaml`",
+       "Agent layer: memory, sandbox, guardrail, default model"
+      ],
+      [
+       "`nodes.yaml`",
+       "The machines to install on; leave as it is for one node"
+      ],
+      [
+       "`models.yaml`",
+       "Your model catalog"
+      ],
+      [
+       "`logs/`",
+       "One log per run, plus the self-signed CA certificate"
+      ]
+     ]
+    },
+    "verify": [
+     "The run ends with `init: done.` and names the next command.",
+     "`env/local/config.agent-toolkit.yaml` exists."
+    ],
+    "c": [
+     "installer"
+    ],
+    "src": [
+     "tm:docs/reference/cli.md",
+     "tm:docs/getting-started/agent-toolkit.md"
+    ]
+   },
+   {
+    "id": "config",
+    "title": "Set your configuration",
+    "time": "15 to 30 minutes",
+    "goal": "The defaults install a working single-node stack. Change only what your site needs: domain, proxy, nodes and storage.",
+    "text": [
+     "For a single node nothing has to change. For several nodes, list them in `nodes.yaml` and switch storage away from `local-path`, which only works on one node.",
+     "Behind a corporate proxy, `no_proxy` must cover the cluster's service and pod ranges and your node subnet, otherwise in-cluster calls are sent to the proxy and fail."
+    ],
+    "cmd": [
+     {
+      "t": "env/local/global_config.yaml",
+      "c": "base_domain_name: \"inteltoolkits.ai\"     # your domain\n\n# Behind a proxy:\nhttp_proxy:  \"http://proxy.example.com:8080\"\nhttps_proxy: \"http://proxy.example.com:8080\"\nno_proxy: \"localhost,127.0.0.1,.svc,.cluster.local,.monitoring,10.233.0.0/18,10.233.64.0/18,<node-subnet>\"\n\n# More than one node:\nstorage_backend: nfs                      # or ceph, or netapp-trident"
+     },
+     {
+      "t": "env/local/nodes.yaml, for more than one node",
+      "c": "nodes_control_plane:          # 1 for a basic cluster, 3 for high availability\n  - ip: 10.0.1.10\n    hostname: master1\nnodes_workers:\n  - ip: 10.0.1.20\n    hostname: worker1\nnodes_ssh_user: \"ubuntu\"\nnodes_ssh_key: \"/home/ubuntu/.ssh/cluster_key\"   # chmod 600"
+     },
+     {
+      "t": "Gated models",
+      "c": "export HF_TOKEN=hf_...        # before install, and before deploying a gated model"
+     }
+    ],
+    "verify": [
+     "Host names in `nodes.yaml` are lower case.",
+     "`no_proxy` includes `.svc`, `.cluster.local` and your node subnet if a proxy is set."
+    ],
+    "wrong": [
+     [
+      "You want to install onto a cluster you already run",
+      "Set `existing_kubernetes: \"/absolute/path/to/kubeconfig\"` in `global_config.yaml`. Kubespray is then skipped."
+     ]
+    ],
+    "links": [
+     [
+      "Settings files and switches",
+      "deploy.html"
+     ],
+     [
+      "Kubernetes and storage",
+      "components.html#kubernetes"
+     ]
+    ],
+    "c": [
+     "kubernetes",
+     "platform"
+    ],
+    "src": [
+     "tm:docs/getting-started/quickstart.md",
+     "tm:docs/deployment/multi-node.md",
+     "at:docs/running-behind-proxy.md"
+    ]
+   },
+   {
+    "id": "install",
+    "title": "Run the install",
+    "time": "Up to an hour, plus model downloads",
+    "goal": "One command checks the nodes, builds the cluster and installs all four layers.",
+    "text": [
+     "The installer first checks every node and stops once with a list of anything that failed, naming the node and the fix. It then prints its plan, builds Kubernetes with Kubespray, and installs infrastructure, platform, inference and the agent layer in order. It does not ask for confirmation.",
+     "Running `install` again is safe: it brings the deployment back in line with your configuration and leaves what is already installed as it is. That is also how you recover from a failed run."
+    ],
+    "cmd": [
+     {
+      "t": "Install everything up to the agent layer",
+      "c": "./toolkit_manager.sh install agent-toolkit\n\n# Watch a run that is in progress, from a second terminal:\ntail -f \"$(ls -t env/local/logs/install-*.log | head -1)\""
+     }
+    ],
+    "verify": [
+     "The run ends with an `INSTALLATION COMPLETE` banner that names its log file."
+    ],
+    "wrong": [
+     [
+      "It stops before Kubespray with node checks `N1` to `N19`",
+      "Each line names the node and the fix. Fix them and run `install` again."
+     ],
+     [
+      "`N8`: no HTTPS to github.com or registry.k8s.io",
+      "No internet from the node, or the proxy is not set in `global_config.yaml`."
+     ],
+     [
+      "Pods in `ImagePullBackOff`",
+      "The nodes cannot download images: proxy settings, or a registry rate limit."
+     ],
+     [
+      "An earlier install stopped during `kubeadm`",
+      "Reset and retry: `./toolkit_manager.sh teardown kubernetes`, then `install agent-toolkit` again."
+     ]
+    ],
+    "links": [
+     [
+      "Walk the install flow",
+      "flows.html#install"
+     ]
+    ],
+    "c": [
+     "installer",
+     "validate",
+     "kubernetes"
+    ],
+    "src": [
+     "tm:docs/reference/cli.md",
+     "tm:docs/faq-and-troubleshooting/troubleshooting.md",
+     "at:docs/validate-stack.md"
+    ]
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "name": "Verify and hand over",
+  "line": "Prove it works, then give people a way in.",
+  "lessons": [
+   {
+    "id": "health",
+    "title": "Check cluster health",
+    "time": "10 minutes",
+    "goal": "Three checks, from quickest to most thorough. None of them changes anything.",
+    "text": [
+     "`status --health` gives a green or red verdict and an exit code. `validate` runs every enabled component's own checks and stops at the first failure with the reason. Components that are switched off are skipped, not reported as failures."
+    ],
+    "cmd": [
+     {
+      "t": "From the toolkit-manager folder",
+      "c": "export KUBECONFIG=$(pwd)/env/local/kubeconfig.yaml\nkubectl get nodes                               # every node Ready\n./toolkit_manager.sh status --health            # green or red; exit code 0 or 1\n./toolkit_manager.sh status                     # pods, Helm releases, service URLs\n./toolkit_manager.sh validate agent-toolkit     # every enabled component's checks"
+     }
+    ],
+    "verify": [
+     "`status --health` prints green.",
+     "`validate agent-toolkit` ends with `failed=0` in the recap."
+    ],
+    "wrong": [
+     [
+      "`kubectl`: connection to localhost:8080 refused",
+      "`KUBECONFIG` is not set in this shell."
+     ],
+     [
+      "Validation fails on a model",
+      "Large models take 5 to 15 minutes to load. Check `kubectl get llminferenceservices,inferenceservices -n llm-inference`, then validate again."
+     ]
+    ],
+    "c": [
+     "validate"
+    ],
+    "src": [
+     "tm:docs/faq-and-troubleshooting/troubleshooting.md",
+     "at:docs/validate-stack.md"
+    ]
+   },
+   {
+    "id": "first-request",
+    "title": "Send the first request",
+    "time": "5 minutes",
+    "goal": "Call the gateway the way an agent will, to prove the whole path works end to end.",
+    "text": [
+     "The domain is usually not in your DNS yet, so these commands use `--resolve` to send the request to the gateway IP while keeping the right host name, and `--cacert` to check the self-signed certificate."
+    ],
+    "cmd": [
+     {
+      "t": "List the models, then ask one a question",
+      "c": "export KUBECONFIG=$(pwd)/env/local/kubeconfig.yaml\nGATEWAY_IP=$(kubectl get svc -n envoy-gateway-system \\\n  -l gateway.envoyproxy.io/owning-gateway-name=eg-gateway \\\n  -o jsonpath='{.items[0].status.loadBalancer.ingress[0].ip}')\nDOMAIN=$(yq '.base_domain_name' env/local/global_config.yaml)\nCA=$(pwd)/env/local/logs/toolkit-manager-ca.crt\nMK=$(kubectl get secret litellm-master-key -n litellm -o jsonpath='{.data.master_key}' | base64 -d)\n\ncurl -s --cacert \"$CA\" --noproxy '*' --resolve \"litellm.$DOMAIN:443:$GATEWAY_IP\" \\\n  https://litellm.$DOMAIN/v1/models -H \"Authorization: Bearer $MK\"\n\ncurl -s --cacert \"$CA\" --noproxy '*' --resolve \"litellm.$DOMAIN:443:$GATEWAY_IP\" \\\n  https://litellm.$DOMAIN/v1/chat/completions \\\n  -H \"Authorization: Bearer $MK\" -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"hybrid-router\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello!\"}],\"max_tokens\":64}'"
+     }
+    ],
+    "verify": [
+     "The model list includes `qwen2-5-coder-14b` and `hybrid-router`.",
+     "The chat request returns a completion."
+    ],
+    "wrong": [
+     [
+      "`401` Authentication Error",
+      "Wrong, expired or revoked key."
+     ],
+     [
+      "`404` No matching route found",
+      "The `model` field is not a deployed model's name. `./model-manager list --deployed` shows them."
+     ],
+     [
+      "`curl` exits with code 60",
+      "Certificate problem: pass `--cacert env/local/logs/toolkit-manager-ca.crt`."
+     ]
+    ],
+    "notes": [
+     "The master key is LiteLLM's admin key. Use it to create virtual keys; never hand it to an application."
+    ],
+    "links": [
+     [
+      "Follow this request through the stack",
+      "flows.html#request"
+     ]
+    ],
+    "c": [
+     "litellm",
+     "hybrid-router",
+     "edge"
+    ],
+    "src": [
+     "tm:docs/getting-started/agent-toolkit.md",
+     "tm:docs/getting-started/deploy-models.md"
+    ]
+   },
+   {
+    "id": "access",
+    "title": "Open the web consoles",
+    "time": "15 minutes",
+    "goal": "Make the service names resolve, trust the certificate, and sign in to each console once.",
+    "text": [
+     "Unless your DNS already resolves the names, add them to `/etc/hosts` on each machine that needs access. Every host must be listed; wildcards do not work there.",
+     "With the default self-signed TLS, copy the CA certificate from the deploy node and trust it once on each machine that opens the consoles."
+    ],
+    "cmd": [
+     {
+      "t": "Print the /etc/hosts line for client machines",
+      "c": "echo \"$GATEWAY_IP  $DOMAIN litellm.$DOMAIN litellm-ui.$DOMAIN langfuse.$DOMAIN keycloak.$DOMAIN grafana.$DOMAIN headlamp.$DOMAIN\""
+     },
+     {
+      "t": "Copy the CA certificate to your machine, then import it into the trust store",
+      "c": "scp <user>@<deploy-node>:<toolkit-manager-folder>/env/local/logs/toolkit-manager-ca.crt ."
+     },
+     {
+      "t": "First passwords",
+      "c": "# Grafana local admin (user: admin)\nkubectl -n monitoring get secret grafana-admin-credentials -o jsonpath='{.data.password}' | base64 -d; echo\n\n# Keycloak platform realm, first user platform-admin (temporary; changed at first login)\nkubectl -n keycloak get secret platform-bootstrap-admin -o jsonpath='{.data.value}' | base64 -d; echo"
+     }
+    ],
+    "verify": [
+     "`https://grafana.<domain>/` shows the Grafana login form without a certificate warning.",
+     "`https://litellm-ui.<domain>/ui/` opens after signing in with Keycloak."
+    ],
+    "wrong": [
+     [
+      "The page does not load",
+      "The host name does not resolve to the gateway IP. Add every host to `/etc/hosts`."
+     ],
+     [
+      "It loads on the node but not from your laptop",
+      "The browser sends the request to the corporate proxy. Add the domain to the proxy bypass list."
+     ],
+     [
+      "The LiteLLM UI redirects to `http://` and fails",
+      "The trailing slash is required: `https://litellm-ui.<domain>/ui/`."
+     ],
+     [
+      "`403` at Headlamp or the LiteLLM UI",
+      "The user is in neither `platform-admins` nor `platform-viewers`."
+     ]
+    ],
+    "c": [
+     "keycloak",
+     "obs",
+     "langfuse",
+     "edge"
+    ],
+    "src": [
+     "tm:docs/getting-started/quickstart.md",
+     "tm:docs/configuration/observability.md",
+     "tm:docs/faq-and-troubleshooting/troubleshooting.md"
+    ]
+   },
+   {
+    "id": "keys",
+    "title": "Issue keys to teams",
+    "time": "10 minutes per team",
+    "goal": "Give each team or agent its own virtual key with a model list, a budget and an expiry, so usage is attributable and revocable.",
+    "text": [
+     "The key management API is not on the public `litellm.<domain>` address, so reach LiteLLM through a port-forward. Keys can also be managed in the LiteLLM admin UI."
+    ],
+    "cmd": [
+     {
+      "t": "Create, list and revoke a virtual key",
+      "c": "kubectl port-forward -n litellm svc/litellm 4000:4000 &\n\n# Create: model allow-list, budget cap, expiry\ncurl -s http://localhost:4000/key/generate \\\n  -H \"Authorization: Bearer $MK\" -H \"Content-Type: application/json\" \\\n  -d '{\"models\":[\"qwen2-5-coder-14b\",\"hybrid-router\"],\"key_alias\":\"team-a\",\"max_budget\":5,\"duration\":\"24h\"}' | jq -r '.key'\n\n# List: alias, allow-list, budget, spend to date\ncurl -s \"http://localhost:4000/key/list?return_full_object=true\" -H \"Authorization: Bearer $MK\"\n\n# Revoke\ncurl -s http://localhost:4000/key/delete \\\n  -H \"Authorization: Bearer $MK\" -H \"Content-Type: application/json\" \\\n  -d '{\"keys\":[\"sk-...\"]}'"
+     }
+    ],
+    "verify": [
+     "A chat request with the new key succeeds for an allowed model.",
+     "The same key is rejected with `401` for a model outside its list, and after it is revoked."
+    ],
+    "links": [
+     [
+      "What developers point their framework at",
+      "solutions.html"
+     ]
+    ],
+    "c": [
+     "litellm",
+     "keycloak"
+    ],
+    "src": [
+     "tm:docs/deployment/install-platform.md"
+    ]
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "name": "Operate",
+  "line": "Day two: keep it healthy, change it safely, grow it and recover it.",
+  "lessons": [
+   {
+    "id": "routine",
+    "title": "Run a daily health routine",
+    "time": "5 minutes a day",
+    "goal": "One command gives a scriptable verdict. Know where the logs, dashboards and traces are before you need them.",
+    "text": [
+     "`status --health` is red when a node is not `Ready`, or a pod is crash-looping, cannot pull its image or cannot be scheduled. It exits 0 for green and 1 for red, so a scheduler or monitoring job can call it.",
+     "Cluster-side logs are in Loki and metrics in Prometheus, both browsable from Grafana. Model calls, tokens and latency per request are in Langfuse. Every installer run writes a log under `env/<name>/logs/`; the 30 newest are kept."
+    ],
+    "cmd": [
+     {
+      "t": "Daily check and where to look",
+      "c": "./toolkit_manager.sh status --health --env local && echo healthy\n\nls -t env/local/logs/*.log | head -3                 # recent installer runs\nkubectl get pods -A | grep -vE 'Running|Completed'   # anything not healthy"
+     }
+    ],
+    "verify": [
+     "The health command exits 0.",
+     "You can open Grafana and Langfuse and find today's data."
+    ],
+    "wrong": [
+     [
+      "Grafana does not open through the gateway",
+      "Port-forward it: `kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80`, then open `http://localhost:3000/` and sign in as the local admin."
+     ]
+    ],
+    "c": [
+     "obs",
+     "langfuse",
+     "validate"
+    ],
+    "src": [
+     "tm:docs/reference/cli.md",
+     "tm:docs/faq-and-troubleshooting/troubleshooting.md",
+     "tm:docs/configuration/observability.md"
+    ]
+   },
+   {
+    "id": "models",
+    "title": "Add, remove and scale models",
+    "time": "Minutes per model, plus the download",
+    "goal": "Models are managed with `model-manager`, without re-running the installer.",
+    "text": [
+     "`deploy` downloads the weights, sizes the pod, pins it to cores and registers it with the gateway. `undeploy` stops serving but keeps the weights on the volume, so a later deploy is quick.",
+     "With more than one environment, set `TKM_ENV=<name>` so `model-manager` knows which one to use."
+    ],
+    "cmd": [
+     {
+      "t": "Model operations",
+      "c": "./model-manager list                              # catalog and what is deployed\n./model-manager deploy qwen3-coder-30b --wait     # add a model from the catalog\n./model-manager deploy --hfid <org>/<model>       # a Hugging Face model not in the catalog\n./model-manager undeploy qwen3-coder-30b --wait   # remove; weights stay on the volume\n./model-manager cpu-collisions-check              # models sharing cores\n\n# Fixed replica count\nkubectl patch llminferenceservice <name> -n llm-inference -p '{\"spec\":{\"replicas\":2}}' --type=merge\n\n# Serving logs\nkubectl logs -n llm-inference -l app.kubernetes.io/name=<name> -f"
+     }
+    ],
+    "verify": [
+     "`./model-manager list --deployed` shows the model as ready.",
+     "The model name appears in `/v1/models` at the gateway."
+    ],
+    "wrong": [
+     [
+      "The model pod stays `Pending`",
+      "Not enough free CPU or memory on any node: `kubectl describe pod -n llm-inference -l app.kubernetes.io/name=<name>`."
+     ],
+     [
+      "A gated model fails to download",
+      "Export `HF_TOKEN` and deploy again."
+     ]
+    ],
+    "links": [
+     [
+      "Supported models",
+      "components.html#models"
+     ]
+    ],
+    "c": [
+     "model-manager",
+     "models",
+     "runtimes",
+     "nri"
+    ],
+    "src": [
+     "tm:docs/reference/cli.md",
+     "tm:docs/getting-started/deploy-models.md"
+    ]
+   },
+   {
+    "id": "change",
+    "title": "Change settings and turn features on",
+    "time": "Minutes to an hour per change",
+    "goal": "The settings files are the source of truth. Edit a switch, then run `install` again.",
+    "text": [
+     "Re-running `install agent-toolkit` applies configuration changes and leaves everything else as it is. To touch one component only, name it as the target; `--only` stops its dependencies being re-run.",
+     "Keep `env/<name>/` under version control or in a backup. It holds every setting, the node list and the kubeconfig, and teardown does not delete it."
+    ],
+    "cmd": [
+     {
+      "t": "Example: switch on Kata microVM sandboxes and KubeRay",
+      "c": "# env/local/global_config.yaml\nkata_containers_enabled: true\n\n# env/local/config.agent-toolkit.yaml\nkuberay_enabled: true\n\n./toolkit_manager.sh install agent-toolkit --env local\n./toolkit_manager.sh validate agent-toolkit --env local\n\n# One component on its own:\n./toolkit_manager.sh install litellm --only --env local"
+     }
+    ],
+    "verify": [
+     "`validate` passes for the layer you changed.",
+     "`./toolkit_manager.sh status` lists the new component."
+    ],
+    "wrong": [
+     [
+      "Grafana sign-in settings did not change after `install`",
+      "On Kubernetes, Grafana takes them on a fresh install only: `teardown observability`, then `install observability`."
+     ]
+    ],
+    "links": [
+     [
+      "Every switch and its file",
+      "deploy.html"
+     ]
+    ],
+    "c": [
+     "installer",
+     "kata",
+     "kuberay"
+    ],
+    "src": [
+     "tm:docs/getting-started/agent-toolkit.md",
+     "tm:docs/reference/cli.md",
+     "tm:docs/configuration/observability.md"
+    ]
+   },
+   {
+    "id": "scale",
+    "title": "Add or remove worker nodes",
+    "time": "About 30 minutes per node",
+    "goal": "Grow or shrink the cluster by editing `nodes.yaml`. The installer works out what changed by comparing it with the live cluster.",
+    "text": [
+     "New nodes join with a taint that is removed only after the last step, so nothing is scheduled on a half-configured node. Before a removal, a simulation checks that the remaining nodes can take the work; no flag skips it.",
+     "Kubernetes does not move running pods onto a new node. To use the new capacity, deploy new models, or undeploy and redeploy an existing one; `--node <name>` pins a model to a node."
+    ],
+    "cmd": [
+     {
+      "t": "Add a worker: edit nodes.yaml, preview, apply",
+      "c": "# env/local/nodes.yaml\nnodes_workers:\n  - ip: 10.0.0.22\n    hostname: worker3        # lower case\n\n./toolkit_manager.sh add-node --dry-run --env local\n./toolkit_manager.sh add-node --env local             # answer y\n\n# Remove: delete the entry from nodes_workers, then\n./toolkit_manager.sh remove-node --dry-run --env local\n./toolkit_manager.sh remove-node --env local\n./toolkit_manager.sh remove-node --node-lost --env local   # the node is already dead"
+     }
+    ],
+    "verify": [
+     "`add-node` ends with `Added and Ready: <node>` and the node is `Ready` in `kubectl get nodes`.",
+     "After a removal, `status --health` is green."
+    ],
+    "wrong": [
+     [
+      "A step fails part-way",
+      "Neither action rolls back. Re-run the same command; it resumes."
+     ],
+     [
+      "You need another control-plane node",
+      "Not supported by `add-node`. It needs a full cluster run with the new host at the end of `nodes_control_plane`."
+     ],
+     [
+      "The cluster is one you brought yourself",
+      "`add-node` and `remove-node` refuse; scale it with your own tooling."
+     ]
+    ],
+    "c": [
+     "kubernetes",
+     "nri"
+    ],
+    "src": [
+     "tm:docs/deployment/node-scaling.md",
+     "tm:docs/reference/cli.md"
+    ]
+   },
+   {
+    "id": "backup",
+    "title": "Back up and restore",
+    "time": "Set up once; minutes per backup",
+    "goal": "Know exactly what the built-in backup covers, and protect the rest yourself.",
+    "text": [
+     "Backup and restore run through `run_backup.sh` with Velero, one layer at a time. It needs `velero_enabled: true`, snapshot-capable storage (`nfs` or `ceph`), and a backup profile shipped by the layer.",
+     "**Check coverage before you rely on it.** In the repository snapshot read for this site, the Toolkit Manager guide says its own layers ship no backup profile, and the Agent Toolkit and inference repositories contain none either. Run `./run_backup.sh list agent-toolkit` on your release to see whether the layer is covered.",
+     "Whatever the answer, keep a copy of `env/<name>/` off the machine. With it you can rebuild the stack with one `install`; model weights are downloaded again."
+    ],
+    "cmd": [
+     {
+      "t": "Turn Velero on, then back up a layer that ships a profile",
+      "c": "# env/local/global_config.yaml\nvelero_enabled: true\nstorage_backend: nfs            # or ceph\n\n./toolkit_manager.sh install platform --env local\n\n./run_backup.sh list    <layer> --env local    # marks the backup restore would pick\n./run_backup.sh backup  <layer> --env local\n./run_backup.sh restore <layer> --env local    # deletes data first; always asks\n./toolkit_manager.sh validate <layer> --env local\n\n# Always: keep the settings safe\ntar czf env-local-$(date +%F).tgz env/local --exclude=env/local/logs"
+     }
+    ],
+    "verify": [
+     "`./run_backup.sh list <layer>` shows a Completed backup.",
+     "A copy of `env/<name>/` exists somewhere other than the installer machine."
+    ],
+    "wrong": [
+     [
+      "Backup is refused because the checkout version differs from the installed one",
+      "Take the backup before moving the checkout to a new release."
+     ],
+     [
+      "After a restore, a service cannot reach its database",
+      "Restart that service's pod; a replayed PostgreSQL volume can leave stale connections."
+     ]
+    ],
+    "notes": [
+     "`restore` deletes the Helm releases and volumes the profile lists before replaying the backup, and replaces unlabelled objects in the profile's namespaces."
+    ],
+    "c": [
+     "platform",
+     "redis",
+     "pgvector"
+    ],
+    "src": [
+     "tm:docs/deployment/upgrade.md",
+     "tm:docs/reference/cli.md",
+     "tm:docs/configuration/configuration.md"
+    ]
+   },
+   {
+    "id": "upgrade",
+    "title": "Upgrade to a new release",
+    "time": "Plan a maintenance window",
+    "goal": "There is no upgrade command. Installing a newer release over a deployed layer is the upgrade, one layer at a time, bottom up.",
+    "text": [
+     "Before anything changes, `install` prints each layer's run class (`fresh`, `reinstall`, `resume`, `upgrade`, `downgrade`, `conflict`) and the verdict of each upgrade check. Read those lines before you let it continue.",
+     "For the platform, inference and agent layers a `blocking` verdict is advisory: it warns and goes ahead. Only a layer that declares upgrade support, today the Chatbot Toolkit, is refused. That makes reading the check lines your job.",
+     "There is no automatic rollback. A failed layer is recovered by tearing it down, reinstalling the previous release and restoring its data."
+    ],
+    "cmd": [
+     {
+      "t": "Upgrade, one layer at a time",
+      "c": "# 1. Back up while the old release is still checked out (see the previous lesson)\n\n# 2. Move the checkout to the new release, then move ext/ to the revisions it pins\ngit fetch --tags && git checkout <new-release>\n./toolkit_manager.sh init agent-toolkit --env local --upgrade\n\n# 3. Install bottom up; read the check lines each time\n./toolkit_manager.sh install platform      --env local\n./toolkit_manager.sh install inference     --env local\n./toolkit_manager.sh install agent-toolkit --env local\n\n# 4. Check\n./toolkit_manager.sh validate agent-toolkit --env local\nls env/local/reports/                      # one upgrade report per layer"
+     }
+    ],
+    "verify": [
+     "Each layer prints `upgrade (<old> -> <new>)` and finishes.",
+     "`validate agent-toolkit` ends with `failed=0`.",
+     "An upgrade report exists for each layer under `env/<name>/reports/`."
+    ],
+    "wrong": [
+     [
+      "A component failed mid-upgrade",
+      "Fix the cause and run the same `install` again; the run class becomes `resume`."
+     ],
+     [
+      "`init --upgrade` refuses",
+      "A repository under `ext/` has uncommitted changes. Commit or discard them."
+     ],
+     [
+      "You must go back",
+      "`teardown <layer> --force`, check out the previous release, `init <layer> --upgrade`, `install <layer>`, then restore the data."
+     ]
+    ],
+    "notes": [
+     "`init --upgrade` never rewrites your config files. It reports what changed upstream so you can copy what you need."
+    ],
+    "c": [
+     "installer"
+    ],
+    "src": [
+     "tm:docs/deployment/upgrade.md",
+     "tm:docs/reference/cli.md"
+    ]
+   },
+   {
+    "id": "troubleshoot",
+    "title": "Troubleshoot methodically",
+    "time": "As needed",
+    "goal": "Check health, find the log, read the last lines, fix, and run the same command again.",
+    "text": [
+     "A failed run prints the name of its log. For more detail, run again with `TKM_LOG_LEVEL=debug`. Re-running `install` after a fix is safe."
+    ],
+    "cmd": [
+     {
+      "t": "Find the error",
+      "c": "export KUBECONFIG=$(pwd)/env/local/kubeconfig.yaml\n./toolkit_manager.sh status --health --env local\n./toolkit_manager.sh validate agent-toolkit --env local\n\ntail -50 \"$(ls -t env/local/logs/install-*.log | head -1)\"\nTKM_LOG_LEVEL=debug ./toolkit_manager.sh install agent-toolkit --env local\n\nkubectl get pods -A | grep -vE 'Running|Completed'\nkubectl describe pod -n <namespace> <pod>"
+     }
+    ],
+    "table": {
+     "head": [
+      "Symptom",
+      "Likely cause and fix"
+     ],
+     "rows": [
+      [
+       "Pods in `ImagePullBackOff`",
+       "Nodes cannot download images: proxy settings or a registry rate limit"
+      ],
+      [
+       "A layer is missing after `teardown`, or teardown finds nothing",
+       "Environments are separate: use the same `--env` for install and teardown"
+      ],
+      [
+       "`401` at the gateway",
+       "Wrong, expired or revoked virtual key"
+      ],
+      [
+       "`404` No matching route found",
+       "The `model` field is not a deployed model's name"
+      ],
+      [
+       "Model pod `Pending`",
+       "Not enough free CPU or memory on any node"
+      ],
+      [
+       "Sign-in button ends in \"Failed to get token from provider\"",
+       "Grafana cannot reach Keycloak: rejected credentials, or `no_proxy` does not cover `.svc` and `.cluster.local`"
+      ],
+      [
+       "File watchers fail with `too many open files`",
+       "Raise the inotify limits on every node (see Prepare the nodes)"
+      ]
+     ]
+    },
+    "verify": [
+     "The same command that failed now completes.",
+     "`status --health` is green."
+    ],
+    "notes": [
+     "When you report a problem, include the command, its log file, the output of `status` and the failing `validate` check. Remove passwords, keys and tokens first."
+    ],
+    "c": [
+     "validate",
+     "obs"
+    ],
+    "src": [
+     "tm:docs/faq-and-troubleshooting/troubleshooting.md",
+     "at:docs/validate-stack.md"
+    ]
+   },
+   {
+    "id": "teardown",
+    "title": "Remove or rebuild",
+    "time": "Minutes to remove, an install to rebuild",
+    "goal": "Remove one layer, or the whole cluster, in reverse order. Your settings stay, so a rebuild is one command.",
+    "text": [
+     "Teardown removes what is running and keeps the files in `env/<name>/`. A target takes everything that depends on it along; `--only` removes just the target. It asks first; `--force` answers yes where there is no terminal.",
+     "The Kubernetes cluster is destroyed only when you target `infrastructure` or `kubernetes`. That destroys all workloads, data and secrets and cannot be undone. A cluster you brought yourself is never destroyed."
+    ],
+    "cmd": [
+     {
+      "t": "Remove, then rebuild",
+      "c": "./toolkit_manager.sh teardown agent-toolkit --env local     # agent layer only\n./toolkit_manager.sh teardown infrastructure --env local    # the cluster and everything on it\n\n# Rebuild from the settings you kept\n./toolkit_manager.sh install agent-toolkit --env local"
+     }
+    ],
+    "verify": [
+     "After a full teardown, `status` says nothing is installed and `env/<name>/kubeconfig.yaml` is gone.",
+     "After the rebuild, the checks from Check cluster health pass again."
+    ],
+    "wrong": [
+     [
+      "A teardown failed part-way",
+      "Run it again. A half-finished teardown makes the next install of that layer a `conflict`."
+     ],
+     [
+      "Ceph disks are not reused on reinstall",
+      "Teardown keeps the disk data unless `rook_ceph_teardown_wipe_devices: true` is set; wipe the former disks first."
+     ]
+    ],
+    "c": [
+     "installer",
+     "kubernetes"
+    ],
+    "src": [
+     "tm:docs/reference/cli.md",
+     "at:docs/decommission-and-redeploy.md",
+     "tm:docs/getting-started/prerequisites.md"
+    ]
+   }
+  ]
+ }
+];
+
+  return { meta, links, blocks, components, flows, personas, solutions, learn };
 })();
