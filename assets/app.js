@@ -25,7 +25,7 @@
   };
 
   /* ── chrome ── */
-  const NAV = [['index.html', 'Overview'], ['components.html', 'Components'], ['flows.html', 'Flows'], ['personas.html', 'Personas'], ['solutions.html', 'Solutions'], ['deploy.html', 'Deploy'], ['learn.html', 'Learn']];
+  const NAV = [['index.html', 'Overview'], ['components.html', 'Components'], ['flows.html', 'Flows'], ['solutions.html', 'Solutions'], ['deploy.html', 'Deploy'], ['learn.html', 'Learn'], ['personas.html', 'Personas']];
   function chrome() {
     const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     const header = document.createElement('header');
@@ -45,7 +45,7 @@
     footer.innerHTML = `<div class="wrap"><div class="cols">
       <div><h4>Related links</h4><ul>${D.links.map(l => `<li><a class="ext" href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a><span>${fmt(l.note)}</span></li>`).join('')}</ul></div>
       <div><h4>How to read this site</h4>
-        <p class="small"><span class="tag fact">Repo fact</span> is stated in the linked repository file. <span class="tag pos">Positioning</span> is interpretation added for this site and is not a repository claim.</p>
+        <p class="small"><span class="tag fact">Repo fact</span> is stated in the linked repository file.</p>
         <p class="small muted">${esc(D.meta.snapshot)} The repositories change; confirm details against them before quoting.</p>
         <p class="small muted">Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names may be claimed as the property of others.</p>
       </div></div></div>`;
@@ -114,9 +114,9 @@
           <div class="tbl-wrap"><table class="models"><thead><tr><th>Catalog name</th><th>Hugging Face model</th><th>Type</th><th>Sizing</th><th>Notes</th></tr></thead><tbody>
             ${c.modelGroups.map(g => `<tr class="grp"><td colspan="5">${fmt(g.title)} <span class="muted">(${g.rows.length})</span></td></tr>${g.rows.map(m => `<tr><td class="k">${esc(m[0])}</td><td class="v">${esc(m[1])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}</td><td class="small">${fmt(m[4])}</td></tr>`).join('')}`).join('')}</tbody></table></div>
           <p class="small muted" style="margin-top:8px">${c.modelGroups.reduce((n, g) => n + g.rows.length, 0)} entries from ${srcLink('inf:model_manager/models.yaml')}. Sizing is the catalog's CPU and memory request per pod, or the GPU count.</p></div>` : ''}
-        <div class="sec"><h4>Why this component <span class="tag pos">Positioning</span></h4><div class="why"><p>${fmt(c.why)}</p></div></div>
+        <div class="sec"><h4>Why this component</h4><div class="why"><p>${fmt(c.why)}</p></div></div>
         <div class="sec b-only"><h4>Business value</h4><ul>${c.biz.map(x => `<li>${fmt(x)}</li>`).join('')}</ul></div>
-        <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span><span class="tag ${x.k}">${x.k === 'fact' ? 'Repo fact' : 'Positioning'}</span></span><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>
+        <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span><span class="tag fact">Repo fact</span></span><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>
         <div class="sec t-only" id="cfg"><h4>How it is configured</h4>
           <dl class="kv" style="margin-bottom:14px"><dt>Switch</dt><dd>${esc(cfg.sw)}</dd><dt>File</dt><dd>${esc(cfg.file)}</dd></dl>
           <div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead><tbody>

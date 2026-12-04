@@ -1,7 +1,6 @@
 /* Intel Agent Toolkit explainer — content model.
-   Text supports `code` and **bold**. Every Intel differentiator is tagged:
+   Text supports `code` and **bold**. Every Intel differentiator is tagged
      k:'fact' = stated in the repos (s = source file)
-     k:'pos'  = positioning added for this site, not a repo claim
    Source prefixes: at = intel/agent-toolkit, tm = intel/toolkit-manager (Toolkit Manager, formerly enterprise-ai-solutions),
                     inf = intel/enterprise-inference (Inference Toolkit) */
 window.ATK = (function () {
@@ -115,7 +114,6 @@ curl -s https://litellm.<domain>/v1/models -H "Authorization: Bearer $MK"
       intel: [
         { k: 'fact', t: 'The Agent Toolkit selects LiteLLM mode by default so that virtual keys, the guardrail, Langfuse tracing and the OpenShell provider all work out of the box.', s: 'at:config.yaml' },
         { k: 'fact', t: 'Supported model APIs behind the gateway: OpenAI, Anthropic Claude, Google Gemini, SambaNova, and local models via vLLM or SGLang.', s: 'at:README.md' },
-        { k: 'pos', t: 'The gateway is a CPU workload. Putting it on the same Xeon nodes as the models keeps authentication, policy and routing next to inference with no accelerator involved.' }
       ],
       swap: 'Set `auth_type: "jwt"` to drop LiteLLM and use Keycloak JWTs on the Envoy gateway directly. Any OpenAI-compatible gateway can front the same model endpoints.',
       notes: ['Use the master key only for administration. Give agents and applications a virtual key.'],
@@ -148,7 +146,6 @@ gateway_tls_key_file:  "/path/to/key.pem"`
       connect: [['Gateway', 'Gateway/eg-gateway in envoy-gateway-system'], ['Self-signed CA', 'env/<name>/logs/toolkit-manager-ca.crt']],
       intel: [
         { k: 'fact', t: 'MetalLB assigns the gateway an external IP from real node addresses, so the stack runs on bare-metal Xeon servers without a cloud load balancer.', s: 'tm:docs/overview/meet.md' },
-        { k: 'pos', t: 'Bare-metal ingress is what makes a fully on-premises or air-gapped deployment practical.' }
       ],
       swap: 'On a cluster you already run, set `metallb_enabled: false` and `cert_manager_enabled: false` to keep your own load balancer and certificates.',
       notes: ['The certificate must cover every subdomain in use: `litellm.`, `langfuse.`, and `vllm-sr.` if the semantic router dashboard is on.'],
@@ -178,7 +175,6 @@ kubectl -n keycloak get secret platform-bootstrap-admin \\
       connect: [['Console', 'https://keycloak.<base_domain_name>'], ['Realms', 'platform (operators), inference (API clients), agent-toolkit (agents)']],
       intel: [
         { k: 'fact', t: 'Members of `platform-admins` become Grafana Admins; every other user is a Viewer, re-evaluated at each login.', s: 'tm:docs/configuration/observability.md' },
-        { k: 'pos', t: 'No Intel-specific tuning here. The value is that identity arrives pre-wired to the gateway and consoles.' }
       ],
       swap: 'Bring your own OIDC provider for OpenShell login, or run API access entirely on LiteLLM virtual keys.',
       notes: ['A Keycloak JWT expires after 15 minutes by default, so long-running agents are easier with a LiteLLM virtual key.'],
@@ -217,7 +213,6 @@ kubectl exec -n llm-inference deploy/qwen3guard-kserve -c main -- \\
       intel: [
         { k: 'fact', t: 'The guard model runs on CPU as a second vLLM release, sized from the node topology the same way the served models are.', s: 'at:docs/guardrails.md' },
         { k: 'fact', t: 'Guard and default model are paired at the same 32,768-token context window, so the guard does not become a hidden request-size ceiling.', s: 'at:docs/guardrails.md' },
-        { k: 'pos', t: 'A 0.6B-parameter guard model is a natural CPU workload: safety screening adds no accelerator cost.' }
       ],
       swap: 'Point `guardrail_service_url` at any OpenAI-compatible guard, or disable it and use your own moderation layer.',
       notes: [
@@ -268,7 +263,6 @@ model_list:
         { k: 'fact', t: 'Mounted into the stock LiteLLM image from a ConfigMap and activated by a callback. No image rebuild.', s: 'at:docs/hybrid-router.md' },
         { k: 'fact', t: 'Classification uses rules only (token count, keyword hits, multi-step patterns), so routing adds no extra model call.', s: 'at:docs/hybrid-router.md' },
         { k: 'fact', t: 'The README positions routing as reasoning to GPU or cloud endpoints, and execution, encoding and coordination to CPU on Xeon.', s: 'at:README.md' },
-        { k: 'pos', t: 'This is the mechanism behind the hybrid CPU and GPU story: tiers can map small models to Xeon and large models to GPU or cloud endpoints.' }
       ],
       swap: 'Set `hybrid_router_enabled: false` for a stock LiteLLM proxy, or use the vLLM Semantic Router for embedding-based routing instead.',
       notes: ['Only traffic addressed to the virtual model is intercepted. Requests naming a real model are untouched.', 'A tier with one candidate skips the bandit and routes directly.'],
@@ -306,7 +300,6 @@ model_list:
       connect: [['Call it', '"model": "vllm-sr/auto" through LiteLLM'], ['Dashboard', 'https://vllm-sr.<base_domain_name>/'], ['Credentials', 'Secret vllm-sr-dashboard in vllm-semantic-router-system']],
       intel: [
         { k: 'fact', t: 'Model backends are discovered from the cluster at deploy time, so newly served models become routable without hand-editing.', s: 'at:docs/vllm-semantic-router.md' },
-        { k: 'pos', t: 'Embedding classification is a small CPU inference job, well suited to spare Xeon cores.' }
       ],
       swap: 'Leave it off and use the Hybrid Router, or call models by name.',
       notes: ['The dashboard needs its own DNS name and a certificate SAN.', 'Raise `fs.inotify.max_user_instances` on nodes, or the router loses config hot-reload.'],
@@ -337,7 +330,6 @@ kubectl get llminferenceservices,inferenceservices -n llm-inference`
       connect: [['Gateway', 'Gateway/ai-gateway in llm-inference (ClusterIP only)'], ['Service', 'ai-gateway.envoy-gateway-system.svc:80']],
       intel: [
         { k: 'fact', t: 'In LiteLLM mode `inference.<domain>` is not published, so nothing can reach a model without passing the key check and guardrail.', s: 'inf:docs/reference/request-flow.md' },
-        { k: 'pos', t: 'Replica-aware scheduling compounds with NUMA pinning: each replica is predictable, and the picker chooses between predictable replicas.' }
       ],
       swap: 'On OpenShift neither AI gateway is installed; models are published through the OpenShift AI inference Gateway.',
       notes: [],
@@ -379,7 +371,6 @@ kubectl get llminferenceservices,inferenceservices -n llm-inference`
         { k: 'fact', t: 'The upstream vLLM CPU runtime is described with NUMA auto-bind, AMX kernels, prefix caching and chunked prefill.', s: 'inf:docs/configuration/runtimes.md' },
         { k: 'fact', t: 'OpenVINO Model Server serves INT4 and INT8 models in OpenVINO IR. Pre-converted `OpenVINO/*` repositories start in minutes on a fraction of the memory.', s: 'at:docker/README.md' },
         { k: 'fact', t: 'Models are served in bfloat16, and the documented footprints cover 8B to 35B models on CPU, for example about 214 GiB for Qwen2.5-Coder-14B at TP=4.', s: 'at:docs/xeon-model-configuration.md' },
-        { k: 'pos', t: 'AMX accelerates the bf16 matrix maths these profiles use, which is why 4th Gen Xeon and later is the practical floor for this stack.' }
       ],
       swap: 'Pick another runtime per model, add cloud providers in LiteLLM, or bring any OpenAI-compatible server.',
       notes: [
@@ -473,7 +464,6 @@ kubectl get llminferenceservices,inferenceservices -n llm-inference`
         { k: 'fact', t: 'The catalog default runtime is `iims` with `require_amx: true`; entries with their own Intel image (`intel/inference-xeon-*`) carry a per-model validated profile.', s: 'inf:model_manager/models.yaml' },
         { k: 'fact', t: 'Documented Xeon footprints range from about 69 GiB for Llama-3.1-8B at TP=1 to about 332 GiB for Qwen3-Coder-30B with speculative decoding at TP=4.', s: 'at:docs/xeon-model-configuration.md' },
         { k: 'fact', t: 'GPU entries select the `vllm-cuda` or `vllm-xpu` runtime and a GPU count, and are not deployed automatically.', s: 'inf:docs/getting-started/deploy-models.md' },
-        { k: 'pos', t: 'The list shows the hybrid position in one table: coder and mid-size models on Xeon, the largest reasoning models on GPU, all called through the same gateway.' }
       ],
       swap: 'Add any Hugging Face model as a new catalog entry, or register cloud models (OpenAI, Anthropic Claude, Google Gemini, SambaNova) in LiteLLM beside the local ones.',
       notes: [
@@ -517,7 +507,6 @@ kubectl get llminferenceservices,inferenceservices -n llm-inference`
         { k: 'fact', t: 'Intel Inference Microservices, the default runtime, is a launcher that selects an Intel-validated vLLM profile for the model and tensor-parallel size.', s: 'inf:docs/configuration/runtimes.md' },
         { k: 'fact', t: 'The upstream vLLM CPU runtime is described with NUMA auto-bind, AMX kernels, prefix caching and chunked prefill.', s: 'inf:docs/configuration/runtimes.md' },
         { k: 'fact', t: 'The Agent Toolkit README names vLLM and SGLang as the engines of the default inference provider and as the route for local models behind the gateway.', s: 'at:README.md' },
-        { k: 'pos', t: 'Intel contributes the Xeon tuning on top of an engine customers already know, which lowers the adoption barrier compared with a bespoke runtime.' }
       ],
       swap: 'Choose `iims`, `vllm`, `openvino`, `vllm-cuda` or `vllm-xpu` per model, or point the gateway at any other OpenAI-compatible server such as SGLang.',
       notes: [
@@ -555,7 +544,6 @@ model_list:
         { k: 'fact', t: 'The README gives the default inference provider as "Intel Native Inferencing Service (vLLM, SGLang)".', s: 'at:README.md' },
         { k: 'fact', t: 'The README lists supported model APIs as OpenAI, Anthropic Claude, Google Gemini, SambaNova and local models via vLLM or SGLang.', s: 'at:README.md' },
         { k: 'fact', t: 'The Intel GPU device plugin role describes its extended resource as the one the GPU model runtimes (SGLang, vLLM XPU) request.', s: 'tm:roles/intel_gpu_plugin/defaults/main.yaml' },
-        { k: 'pos', t: 'Naming SGLang next to vLLM signals that the toolkit is engine-neutral: Intel optimises the platform and leaves the serving engine to the customer.' }
       ],
       swap: 'Use vLLM through the model catalog instead, or any other OpenAI-compatible server.',
       notes: [
@@ -592,7 +580,6 @@ model_list:
         { k: 'fact', t: 'The catalog default `require_amx: true` becomes a required node-affinity rule on the NFD label `cpu-cpuid.AMXBF16`, keeping model pods off nodes without Intel AMX.', s: 'inf:docs/reference/cpu-pinning.md' },
         { k: 'fact', t: '`cpu: auto` sizes a model to one NUMA node per tensor-parallel rank, on the smallest schedulable node.', s: 'at:docs/xeon-model-configuration.md' },
         { k: 'fact', t: 'The catalog includes Intel-specific entries (`iim-*`), speculative-decoding variants and OpenVINO INT4 models.', s: 'inf:model_manager/models.yaml' },
-        { k: 'pos', t: 'This encodes Xeon tuning know-how (NUMA, AMX, TP) as defaults, so customers do not need a performance engineer to get good tokens per second.' }
       ],
       swap: 'Any model on Hugging Face can be added as a catalog entry; unmatched models fall back to a generic, untuned profile.',
       notes: ['Keep `cpu` a multiple of the tensor-parallel size and within one socket.', 'On a single-NUMA node, `cpu: auto` on the default model leaves no cores for a second model; set an explicit `cpu`.'],
@@ -625,7 +612,6 @@ kubectl get nodes -L feature.node.kubernetes.io/cpu-cpuid.AMXBF16`
         { k: 'fact', t: 'With the default `siblings` profile the second hyperthread of every physical core goes to the reserved pool, so model balloons get physical cores only.', s: 'tm:docs/configuration/nri-cpu-balloons.md' },
         { k: 'fact', t: 'Verified live in the docs: a TP=1 pod requesting 8 CPUs was pinned to cpuset 0-7 while siblings 172-179 stayed reserved.', s: 'tm:docs/configuration/nri-cpu-balloons.md' },
         { k: 'fact', t: 'The infrastructure core lists NUMA tuning, firmware, drivers and AMX enabled as the Xeon configuration.', s: 'at:README.md' },
-        { k: 'pos', t: 'This is the clearest Intel differentiator in the stack: it is specific to multi-socket Xeon topology and is what makes CPU inference consistent enough for production.' }
       ],
       swap: '`kubelet-static` uses the kubelet CPU manager instead; `best-effort` disables pinning.',
       notes: ['The preflight warns when the CPU governor is not `performance` or THP is `always`.'],
@@ -657,7 +643,6 @@ API Key:  <LiteLLM virtual key>`
       intel: [
         { k: 'fact', t: 'The README lists the default provider for this block as "Intel MCP (Model Context Protocol) · ETL / Ingestion Services".', s: 'at:README.md' },
         { k: 'fact', t: 'The integration guide documents MCP hosts connecting through the gateway endpoint.', s: 'tm:docs/reference/integration.md' },
-        { k: 'pos', t: 'Tool servers are I/O-bound CPU services. They scale with core count, which is the Xeon control-plane argument in its simplest form.' }
       ],
       swap: 'Any MCP server, function-calling tool or framework-native tool works, since the contract is the OpenAI-compatible API.',
       notes: ['Treat MCP server templates as a roadmap or bring-your-own item until a role ships. Verify against the current repository before promising it.'],
@@ -690,7 +675,6 @@ print(ray.cluster_resources())`
       intel: [
         { k: 'fact', t: 'The README names KubeRay as the multi-node option "for Parallel Tool Calling".', s: 'at:README.md' },
         { k: 'fact', t: 'The head pod runs with `num-cpus=0`, so all user tasks land on workers.', s: 'at:docs/kuberay.md' },
-        { k: 'pos', t: 'Parallel tool execution is core-count-bound. High-core-count Xeon nodes turn directly into more concurrent agent actions.' }
       ],
       swap: 'Use your framework\'s own concurrency, or any job system you already operate.',
       notes: [],
@@ -730,7 +714,6 @@ finally:
       intel: [
         { k: 'fact', t: 'Sandbox code reaches public addresses only. Private ranges, the node, the Kubernetes API and cluster services are blocked.', s: 'at:docs/agent-sandbox.md' },
         { k: 'fact', t: 'All images come from published registries; there are no local builds.', s: 'at:docs/agent-sandbox.md' },
-        { k: 'pos', t: 'Sandboxes are short-lived, bursty CPU workloads. Density of sandboxes per node is a core-count and memory question, which favours Xeon.' }
       ],
       swap: 'Add your own `SandboxTemplate` and warm pool for Node.js, R or Java; any image exposing the same `/execute` API works.',
       notes: ['Sandboxes resolve through public DNS and get no proxy settings, so on a network that requires a proxy they have no outbound access.', 'Keep custom templates outside the ambient mesh (`istio.io/dataplane-mode: none`) or their NetworkPolicy is not enforced.'],
@@ -762,7 +745,6 @@ print(sandbox.commands.run("uname -r").stdout)`
       intel: [
         { k: 'fact', t: 'Requires `/dev/kvm`: Intel VT-x on bare metal or nested virtualisation. The playbook loads `kvm_intel` when the CPU exposes the `vmx` flag.', s: 'at:docs/agent-sandbox.md' },
         { k: 'fact', t: 'Firecracker has a minimal device model and boots in about 125 ms; the installer provisions the devmapper snapshotter it needs.', s: 'at:docs/agent-sandbox.md' },
-        { k: 'pos', t: 'Hardware virtualisation on every Xeon core means strong sandbox isolation needs no extra hardware or licence.' }
       ],
       swap: 'Stay on the default `runc` sandboxes, or use `kata-qemu` where device passthrough is needed.',
       notes: ['If no node exposes `/dev/kvm` the Kata step stops with the fix in its message.'],
@@ -795,7 +777,6 @@ openshell sandbox create --provider genai-gateway --policy ./policy.yaml`
       intel: [
         { k: 'fact', t: 'The LiteLLM virtual key is minted inside the LiteLLM pod; the master key never leaves it and the sandbox sees only a placeholder.', s: 'at:docs/openshell.md' },
         { k: 'fact', t: 'Sandbox egress is chained through the corporate proxy from `global_config.yaml`.', s: 'at:docs/openshell.md' },
-        { k: 'pos', t: 'An NVIDIA open-source component running on Xeon shows the stack is genuinely vendor-neutral, which strengthens the no-lock-in message.' }
       ],
       swap: 'Use plain Agent Sandbox, optionally with Kata, when network policy alone is sufficient.',
       notes: ['The CNI must enforce NetworkPolicy, for example Calico.', 'OIDC login for OpenShell is not yet validated with the toolkit; single-admin mode is the supported path.', 'The client certificate grants gateway admin, so restrict `pods/exec` in the sandbox namespace.'],
@@ -831,7 +812,6 @@ kubectl get secret redis-stack-server-credentials -n redis \\
       intel: [
         { k: 'fact', t: 'Password authentication is on, the Service is ClusterIP and a NetworkPolicy is applied, so Redis is not reachable from outside the cluster.', s: 'at:docs/backend-connection-reference.md' },
         { k: 'fact', t: 'Reachable from any namespace labelled for the Istio ambient mesh, with strict mTLS.', s: 'at:docs/backend-connection-reference.md' },
-        { k: 'pos', t: 'No Intel-specific tuning in the repository. In-memory state is a CPU and memory workload, part of the control plane that the toolkit argues belongs on Xeon.' }
       ],
       swap: 'Any Redis-compatible store. LiteLLM and Langfuse use their own Valkey, so replacing this affects agents only.',
       notes: ['The `default:` username is required in the URL; Redis 6+ rejects the `redis://:<password>@` form.'],
@@ -864,7 +844,6 @@ kubectl get secret redis-stack-server-credentials -n redis \\
       connect: [['Host', 'pgvector.pgvector.svc.cluster.local:5432'], ['Database', 'agentdb'], ['Credentials', 'Secret pgvector-credentials in namespace pgvector']],
       intel: [
         { k: 'fact', t: 'The catalog ships `bge-base-en` (embedding) and `bge-reranker` models, so embeddings for this store can be produced on the same Xeon cluster.', s: 'inf:model_manager/models.yaml' },
-        { k: 'pos', t: 'Embedding, vector search and reranking are all CPU-friendly. A complete RAG loop runs on Xeon with no accelerator.' }
       ],
       swap: 'Milvus, Qdrant, Weaviate or Chroma can run alongside; only application code changes.',
       notes: ['This instance is for agent data. The platform\'s own PostgreSQL (CloudNativePG) is reserved for Keycloak, LiteLLM and Langfuse.'],
@@ -896,7 +875,6 @@ open https://langfuse.<base_domain_name>`
       connect: [['UI', 'https://langfuse.<base_domain_name>'], ['Storage', 'Platform PostgreSQL, Valkey and the S3 object store (SeaweedFS)']],
       intel: [
         { k: 'fact', t: 'Router latency and token metrics flow to Langfuse and Prometheus through the standard gateway telemetry pipeline.', s: 'at:docs/hybrid-router.md' },
-        { k: 'pos', t: 'Traces give the evidence for the routing story: tokens per second and cost per tier on Xeon, measured on the customer\'s own traffic.' }
       ],
       swap: 'Phoenix or Arize via OpenInference, OpenLLMetry to your own OTEL collector, or any tool that accepts the OpenAI client.',
       notes: [],
@@ -927,7 +905,6 @@ open https://langfuse.<base_domain_name>`
       connect: [['Grafana', 'https://grafana.<base_domain_name>/'], ['Namespace', 'monitoring']],
       intel: [
         { k: 'fact', t: 'The NRI reserved-CPU profiles `observability` (16) and `full` (20) exist to size the cores this stack needs, so monitoring never competes with model balloons.', s: 'tm:docs/configuration/nri-cpu-balloons.md' },
-        { k: 'pos', t: 'Observability is sized into the CPU plan up front, which is easy to overlook when building from scratch.' }
       ],
       swap: 'Disable it and scrape with your existing Prometheus, or point the object store at external S3.',
       notes: ['Grafana SSO settings apply on a fresh install of `observability` on Kubernetes; tear down and reinstall the component to change them.'],
@@ -958,7 +935,6 @@ open https://langfuse.<base_domain_name>`
       intel: [
         { k: 'fact', t: 'The preflight inspects Xeon-relevant settings: CPU frequency governor, transparent huge pages and NUMA topology.', s: 'at:docs/validate-stack.md' },
         { k: 'fact', t: 'Validation confirms NRI policy readiness and the CPU feature labels on nodes.', s: 'at:docs/validate-stack.md' },
-        { k: 'pos', t: 'Intel platform tuning advice is delivered as an automated check instead of a document.' }
       ],
       swap: 'Run the preflight standalone at any time, or disable it.',
       notes: ['Not in this release: burn tests, proxy checks and a post-deploy report file.'],
@@ -995,7 +971,6 @@ export KUBECONFIG=$PWD/env/local/kubeconfig.yaml`
       intel: [
         { k: 'fact', t: 'Described as the integration and automation layer across Intel\'s AI portfolio: Inference Toolkit, Chatbot Toolkit and Agent Toolkit.', s: 'tm:docs/overview/meet.md' },
         { k: 'fact', t: 'A first install of infrastructure, platform and inference takes up to an hour, mostly image downloads; model downloads come on top.', s: 'tm:docs/faq-and-troubleshooting/frequently-asked-questions.md' },
-        { k: 'pos', t: 'One installer across three Intel solution layers means a customer who starts with inference can add agents or RAG later without re-platforming.' }
       ],
       swap: 'Every component is one Ansible role with install, teardown and validate tasks; add or replace roles without touching the dispatcher.',
       notes: ['Settings precedence, highest first: CLI `-e`, `nodes.yaml`, `global_config.yaml`, `config.<layer>.yaml`, role defaults.', 'Do not clone the solution repositories yourself to deploy them; `init` fetches them.'],
@@ -1031,7 +1006,6 @@ nodes_workers:
       intel: [
         { k: 'fact', t: 'Supported operating systems are Ubuntu 22.04 and 24.04 on Intel Xeon; minimum 48 cores, recommended 96 or more.', s: 'at:docs/prerequisites.md' },
         { k: 'fact', t: 'The rack-scale path (Calico BGP, Ceph on a 100G to 800G fabric, Intel E810-C NICs) reports 83 Gbit/s cross-leaf and 1.42 GB/s Ceph sequential write in Intel Lab201, and is marked not available in this release.', s: 'at:README.md' },
-        { k: 'pos', t: 'High core counts and large memory per socket let a single Xeon node host the control plane and a 14B model together, which keeps a pilot to one server.' }
       ],
       swap: 'Bring your own cluster, CNI-compatible network and CSI storage.',
       notes: ['Rack-scale networking is not in this release.'],
@@ -1063,7 +1037,6 @@ kubectl label namespace my-agents istio.io/dataplane-mode=ambient`
       connect: [['Mesh', 'namespaces labelled istio.io/dataplane-mode=ambient'], ['Console', 'Headlamp, signed in through Keycloak']],
       intel: [
         { k: 'fact', t: 'Toolkit namespaces run in the Istio ambient mesh with strict mTLS; sandboxes deliberately run outside it so their NetworkPolicy is enforced.', s: 'at:docs/backend-connection-reference.md' },
-        { k: 'pos', t: 'Sidecar-less mesh keeps per-pod overhead off the cores reserved for models.' }
       ],
       swap: 'Keep your own cert-manager and load balancer on an existing cluster; switch optional services off individually.',
       notes: [],
@@ -1097,7 +1070,6 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
       intel: [
         { k: 'fact', t: 'OpenVINO Model Server is a first-class engine here; INT4 pre-converted models start in minutes on a fraction of the memory.', s: 'at:docker/README.md' },
         { k: 'fact', t: 'Requirements: 96 or more cores, 128 GB RAM for one model and 256 GB for two or more.', s: 'at:docker/README.md' },
-        { k: 'pos', t: 'OpenVINO INT4 on a single Xeon server is the quickest way to show CPU inference to a sceptical audience.' }
       ],
       swap: 'Move to Kubernetes for high availability, multi-node and SLAs; the gateway contract is the same.',
       notes: ['Speech-to-text (`whisper-small`) is not supported on the OpenVINO engine.', 'Converting a non-OpenVINO checkpoint on first start can take 30 minutes or more.'],
@@ -1207,7 +1179,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
       start: [['Observability', 'components.html#obs'], ['Langfuse', 'components.html#langfuse'], ['Validation', 'components.html#validate']], comps: ['obs', 'langfuse', 'validate', 'platform'] },
     { id: 'field', name: 'Intel field / solutions architect', kind: 'Explains', asks: 'What is the Xeon story, and what can I show?',
       cares: ['A clear differentiator per component', 'A clear walkthrough to present', 'Honest scope of the current release'],
-      gets: ['Differentiators on every component page, each marked as repository fact or positioning.', 'Step-through flows for the platform and for each solution.', 'Release limits called out, so nothing is over-promised.'],
+      gets: ['Differentiators on every component page, each linked to its repository source.', 'Step-through flows for the platform and for each solution.', 'Release limits called out, so nothing is over-promised.'],
       start: [['Architecture', 'index.html#arch'], ['All components', 'components.html'], ['Release scope', 'index.html#scope']], comps: ['nri', 'runtimes', 'hybrid-router', 'kata', 'installer'] },
     { id: 'partner', name: 'ISV / systems integrator', kind: 'Extends', asks: 'Can I build my product or practice on this?',
       cares: ['Replaceable components', 'Multi-tenant routing', 'A repeatable delivery method'],
