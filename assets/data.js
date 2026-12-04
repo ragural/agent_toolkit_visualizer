@@ -2422,6 +2422,80 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
     ]
    },
    {
+    "id": "agent-qwen",
+    "title": "Bring up a Qwen model on Xeon",
+    "time": "10 minutes, plus the model download",
+    "goal": "Serve a second chat model, `qwen3-4b`, on Xeon cores and call it through the gateway. This is the same bring-up you would do for any catalog model the agent needs.",
+    "text": [
+     "The install already serves `qwen2-5-coder-14b`. This step adds a small Qwen model next to it as a worked example: `qwen3-4b` is the catalog name for `Qwen/Qwen3-4B-Instruct-2507`, an open model that needs no Hugging Face token.",
+     "One `deploy` command does the whole bring-up: it downloads the weights to the `model-store` volume, sizes the serving pod, pins it to Xeon cores, starts vLLM and registers the model with the gateway. No GPU is involved and you write no Kubernetes YAML.",
+     "The catalog entry sets `cpu: auto`. Under the default CPU pinning policy that means the free physical cores of one NUMA node, so check there are free cores before you deploy. `--dry-run` prints the manifest, including the core count it resolved to, without changing anything."
+    ],
+    "table": {
+     "head": ["Catalog field", "Value for qwen3-4b", "What it means on Xeon"],
+     "rows": [
+      ["`model_id`", "`Qwen/Qwen3-4B-Instruct-2507`", "The Hugging Face repository that is downloaded"],
+      ["`cpu`", "`auto`", "Sized to the free physical cores of one NUMA node"],
+      ["`memory`", "`64Gi`", "Memory for the serving pod"],
+      ["`args`", "`--enable-auto-tool-choice --tool-call-parser hermes`", "Tool calling is on, with the parser that matches this model"]
+     ]
+    },
+    "cmd": [
+     {
+      "t": "Check the catalog entry and the free cores",
+      "c": "./model-manager list --catalog | grep -i qwen     # qwen3-4b is in the catalog\n./model-manager cpu-collisions-check               # CPU pinning and NUMA layout today\n./model-manager deploy qwen3-4b --dry-run          # the manifest, without applying it"
+     },
+     {
+      "t": "Deploy the model on Xeon",
+      "c": "./model-manager deploy qwen3-4b --wait\n./model-manager list --deployed\nkubectl get llminferenceservices -n llm-inference"
+     },
+     {
+      "t": "Call it through the gateway",
+      "c": "MK=$(kubectl get secret litellm-master-key -n litellm -o jsonpath='{.data.master_key}' | base64 -d)\n\ncurl -s --cacert \"$CA\" --noproxy '*' --resolve \"litellm.$DOMAIN:443:$GATEWAY_IP\" \\\n  https://litellm.$DOMAIN/v1/chat/completions \\\n  -H \"Authorization: Bearer $MK\" -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"qwen3-4b\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}],\"max_tokens\":64}' \\\n  | jq -r '.choices[0].message.content'"
+     },
+     {
+      "t": "Watch it serve, and remove it when you are done",
+      "c": "kubectl logs -n llm-inference -l app.kubernetes.io/name=qwen3-4b -f\n\n./model-manager undeploy qwen3-4b --wait    # weights stay on the volume"
+     }
+    ],
+    "verify": [
+     "`deploy --wait` returns and prints a box with the model's endpoint and a ready-to-run `curl` command.",
+     "`./model-manager list --deployed` shows `qwen3-4b` next to `qwen2-5-coder-14b`.",
+     "The chat call returns a sentence from the model."
+    ],
+    "wrong": [
+     [
+      "`NRI pre-flight failed: not enough physical cores`, or `cpu: auto — only N free CPUs per NUMA node`",
+      "The models already running hold the free cores. This is expected on a node with a single NUMA node, where the default model takes them all. Pass an explicit size, for example `./model-manager deploy qwen3-4b --cpu 16 --wait`, set an explicit `cpu:` for the default model in `env/<name>/models.yaml`, undeploy a model or add a node."
+     ],
+     [
+      "The model pod stays `Pending`",
+      "No node has 64Gi of memory free: `kubectl describe pod -n llm-inference -l app.kubernetes.io/name=qwen3-4b`."
+     ],
+     [
+      "`--wait` times out on the first deploy",
+      "The download is still running. The default is 900 seconds; raise it with `--wait-timeout <seconds>` and deploy again."
+     ]
+    ],
+    "notes": [
+     "To make the research agent use this model directly, add `qwen3-4b` to the agent's virtual key in the next step and run the agent with `CHAT_MODEL=qwen3-4b`. To let the Hybrid Router choose it for easy prompts instead, add it to the router's `SIMPLE` tier.",
+     "The `--cpu 16` in the fix above is an example value for this site, not a documented recommendation. Choose a number that fits the free cores `cpu-collisions-check` reports."
+    ],
+    "links": [
+     ["Supported models", "components.html#models"],
+     ["Hybrid Router tiers", "components.html#hybrid-router/config/tier_candidates"],
+     ["CPU pinning", "components.html#nri"]
+    ],
+    "c": ["model-manager", "models", "runtimes", "nri", "litellm"],
+    "src": [
+     "tm:docs/getting-started/deploy-models.md",
+     "tm:docs/reference/cli.md",
+     "inf:docs/configuration/catalog.md",
+     "inf:model_manager/models.yaml",
+     "at:docs/xeon-model-configuration.md"
+    ]
+   },
+   {
     "id": "agent-platform",
     "title": "Prepare the platform for the agent",
     "time": "15 minutes, plus the model download",
@@ -2437,7 +2511,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
      },
      {
       "t": "Create the agent's virtual key",
-      "c": "MK=$(kubectl get secret litellm-master-key -n litellm -o jsonpath='{.data.master_key}' | base64 -d)\nkubectl port-forward -n litellm svc/litellm 4000:4000 &\n\ncurl -s http://localhost:4000/key/generate \\\n  -H \"Authorization: Bearer $MK\" -H \"Content-Type: application/json\" \\\n  -d '{\"models\":[\"hybrid-router\",\"qwen2-5-coder-14b\",\"bge-base-en\"],\"key_alias\":\"research-agent\",\"max_budget\":5,\"duration\":\"30d\"}' | jq -r '.key'"
+      "c": "MK=$(kubectl get secret litellm-master-key -n litellm -o jsonpath='{.data.master_key}' | base64 -d)\nkubectl port-forward -n litellm svc/litellm 4000:4000 &\n\ncurl -s http://localhost:4000/key/generate \\\n  -H \"Authorization: Bearer $MK\" -H \"Content-Type: application/json\" \\\n  -d '{\"models\":[\"hybrid-router\",\"qwen2-5-coder-14b\",\"qwen3-4b\",\"bge-base-en\"],\"key_alias\":\"research-agent\",\"max_budget\":5,\"duration\":\"30d\"}' | jq -r '.key'"
      },
      {
       "t": "Check the embedding model through the gateway",
