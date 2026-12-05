@@ -62,7 +62,7 @@
   /* ── overview: architecture ── */
   function pageIndex() {
     const el = $('#arch-root'); if (!el) return;
-    const V = '20261205h';
+    const V = '20261205j';
     el.innerHTML = `<h3 class="arch-h">Explore the seven blocks</h3>
       <div class="arch">
       <div class="stack">
@@ -79,6 +79,14 @@
     try { localStorage.setItem('archify-theme', root.dataset.theme); } catch (e) { /* ignore */ }
     frame.addEventListener('load', () => {
       syncFrame();
+      try {
+        const d = frame.contentDocument, st = d.createElement('style');
+        st.textContent = '#reader-rail, #node-outline, .reader-rail, .node-outline, footer { display: none !important; } html, body { overflow: hidden !important; }';
+        d.head.append(st);
+        const fit2 = () => { frame.style.height = '10px'; frame.style.height = d.documentElement.scrollHeight + 'px'; };
+        fit2(); new ResizeObserver(() => { clearTimeout(frame._t); frame._t = setTimeout(fit2, 150); }).observe(frame);
+        setTimeout(fit2, 600);
+      } catch (e) { /* file://: keep the fixed height */ }
       try { frame.contentDocument.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href]'); if (!l) return; const h = l.getAttribute('href') || l.getAttribute('xlink:href') || ''; if (/^[w-]+.html/.test(h)) { e.preventDefault(); location.href = h; } }, true); } catch (e) { /* cross-origin under file:// */ }
     });
     new MutationObserver(syncFrame).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
