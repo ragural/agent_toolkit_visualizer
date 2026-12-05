@@ -60,14 +60,14 @@
   /* ── overview: architecture ── */
   function pageIndex() {
     const el = $('#arch-root'); if (!el) return;
-    const V = '20261205m';
+    const V = '20261205n';
     el.innerHTML = `<h3 class="arch-h">Explore the seven blocks</h3>
       <div class="arch">
       <div class="stack">
         <div class="layer"><h4>Your agents</h4><div class="chips"><span>LangGraph</span><span>CrewAI</span><span>OpenAI Agents SDK</span><span>Microsoft Agent Framework</span><span>OpenClaw</span><span>Flowise</span></div></div>
         <div class="blocks">${D.blocks.map(b => `<button type="button" class="block" data-b="${b.id}" data-block="${b.id}" aria-pressed="false"><small>BLOCK ${b.n}</small><b>${esc(b.short)}</b><span>${esc(b.provider)}</span></button>`).join('')}</div>
         <div class="layer"><h4>Platform</h4><div class="chips"><span>Kubernetes</span><span>Istio ambient mesh</span><span>Helm · Ansible</span><span>Docker Compose</span></div></div>
-        <div class="layer"><h4>Hybrid compute</h4><div class="chips"><span>Intel® Xeon®: SLMs and orchestration</span><span>Intel GPU (CRI / B70): on-prem LLMs</span><span>Cloud LLMs</span></div></div>
+        <div class="layer"><h4>Hybrid compute</h4><div class="chips"><span>Intel® Xeon®: SLMs and orchestration</span><span>Intel® GPU D-Series: on-prem LLMs</span><span>Cloud LLMs</span></div></div>
       </div>
       <aside class="card panel" id="arch-panel" aria-live="polite"></aside></div>
       <h3 class="arch-h" style="margin-top:28px">How it fits together</h3>
