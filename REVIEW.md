@@ -49,3 +49,26 @@ Checked on 2026-12-03 against the repository snapshot the site was written from.
 | 3 | Toolkit Manager repository name | **Fixed.** Clone commands, links and source references now use `intel/toolkit-manager`, which is the clone URL in the Toolkit Manager README; the former name `intel/enterprise-ai-solutions` is noted and still resolves to the same commit. |
 | 4a | Frameworks list differs between diagram and table | **Fixed.** Both now list LangGraph, CrewAI, OpenAI Agents SDK, Microsoft Agent Framework, OpenClaw and Flowise. The table footnote states which source each comes from. |
 | 4b | Hybrid Router snippet fallback model | **Fixed.** The snippet now uses `qwen2-5-coder-14b` as the fallback and says what a default install routes to; the settings row gives the documented default (the first auto-deployed model). |
+
+---
+
+## Follow-up Review (2026-12-05)
+
+Reviewed the updated site including `learn.html`, `examples/research_agent.py`, and the uncommitted `inference-toolkit` / `?v=20261205c` updates.
+
+### Validation Summary
+- **Cross-references & local files:** All 7 blocks, 27 components, 6 flows, 8 personas, 7 solutions, 30 Learn lessons, and `examples/research_agent.py` were checked.
+- **External URLs:** All 69 real external URLs across the site (including `intel/toolkit-manager`, `intel/inference-toolkit`, `intel/agent-toolkit`, `intel/ScalableVectorSearch`, `swcatalog.intel.com`, and all `raw.githubusercontent.com` / `blob/main` links) returned **`200 OK`**.
+
+### New Findings
+
+1. **Broken deep-hash links in `Learn` (`agent-qwen` and `agent-platform`)**
+   - **Location:** `assets/data.js` (lines 2458 and 2513)
+   - **Finding:** Both lessons link `"Hybrid Router tiers"` to `components.html#hybrid-router/config/tier_candidates`.
+   - **Why it breaks:** `pageComponents()` in `assets/app.js` (lines 100–101) looks up `comp(location.hash.slice(1))` without stripping `/...`, so it falls back to `D.components[0]` (`LiteLLM GenAI Gateway`) instead of `Hybrid Router`.
+   - **Recommendation:** Either change the links to `components.html#hybrid-router`, or update `pageComponents()` in `assets/app.js` to split the hash on `/` (like `stepper()` does).
+
+2. **Model count mismatch between `agent-platform` and `agent-workspace`**
+   - **Location:** `assets/data.js` (line 2486 vs. line 2558)
+   - **Finding:** `agent-platform` generates the virtual key with **four** models (`["hybrid-router","qwen2-5-coder-14b","qwen3-4b","bge-base-en"]`), whereas `agent-workspace` verification still says `"lists the three models on the key."`
+   - **Recommendation:** Update `"three models"` to `"four models"` in `agent-workspace`.
