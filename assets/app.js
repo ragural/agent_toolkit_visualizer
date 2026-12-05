@@ -45,7 +45,6 @@
     footer.innerHTML = `<div class="wrap"><div class="cols">
       <div><h4>Related links</h4><ul>${D.links.map(l => `<li><a class="ext" href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a><span>${fmt(l.note)}</span></li>`).join('')}</ul></div>
       <div><h4>How to read this site</h4>
-        <p class="small"><span class="tag fact">Repo fact</span> is stated in the linked repository file.</p>
         <p class="small muted">${esc(D.meta.snapshot)} The repositories change; confirm details against them before quoting.</p>
         <p class="small muted">Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names may be claimed as the property of others.</p>
       </div></div></div>`;
@@ -63,7 +62,7 @@
   /* ── overview: architecture ── */
   function pageIndex() {
     const el = $('#arch-root'); if (!el) return;
-    const V = '20261205e';
+    const V = '20261205h';
     el.innerHTML = `<h3 class="arch-h">Explore the seven blocks</h3>
       <div class="arch">
       <div class="stack">
@@ -74,7 +73,15 @@
       </div>
       <aside class="card panel" id="arch-panel" aria-live="polite"></aside></div>
       <h3 class="arch-h" style="margin-top:28px">How it fits together</h3>
-      <figure class="archfig"><a href="architecture.html" title="Open the interactive diagram"><img class="lt" src="assets/architecture-light.svg?v=${V}" alt="Architecture of the Intel Agent Toolkit: agents call the Envoy Gateway and LiteLLM gateway, which screens prompts, routes through the Hybrid Router to models on Intel Xeon, GPU or cloud, and records traces; agents also use MCP tools, the Agent Sandbox, Redis and pgvector."><img class="dk" src="assets/architecture-dark.svg?v=${V}" alt="" aria-hidden="true"></a><figcaption class="small muted">How a request and an agent's tool, sandbox and memory calls move through the stack. <a href="architecture.html">Open the interactive diagram →</a></figcaption></figure>`;
+      <figure class="archfig"><iframe id="arch-frame" src="architecture.html?v=${V}" title="Interactive architecture diagram of the Intel Agent Toolkit"></iframe><figcaption class="small muted">Click a component to open its page, or Alt-click it to see what it connects to. Use Route to trace a path between two components. <a href="architecture.html">Open the diagram full screen →</a></figcaption></figure>`;
+    const frame = $('#arch-frame');
+    const syncFrame = () => { try { localStorage.setItem('archify-theme', root.dataset.theme); const d = frame.contentDocument; if (d && d.documentElement) d.documentElement.setAttribute('data-theme', root.dataset.theme); } catch (e) { /* file:// or blocked storage: the diagram keeps its own theme */ } };
+    try { localStorage.setItem('archify-theme', root.dataset.theme); } catch (e) { /* ignore */ }
+    frame.addEventListener('load', () => {
+      syncFrame();
+      try { frame.contentDocument.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href]'); if (!l) return; const h = l.getAttribute('href') || l.getAttribute('xlink:href') || ''; if (/^[w-]+.html/.test(h)) { e.preventDefault(); location.href = h; } }, true); } catch (e) { /* cross-origin under file:// */ }
+    });
+    new MutationObserver(syncFrame).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     const panel = $('#arch-panel');
     const show = id => {
       const b = block(id), cs = D.components.filter(c => c.block === id);
@@ -114,13 +121,13 @@
           <h1>${esc(c.name)}</h1><p class="lede">${fmt(c.tagline)}</p>
         </div>
         <div class="sec"><h4>What it does</h4><p>${fmt(c.what)}</p></div>
-        ${c.modelGroups ? `<div class="sec"><h4>Model list <span class="tag fact">Repo fact</span></h4>
+        ${c.modelGroups ? `<div class="sec"><h4>Model list</h4>
           <div class="tbl-wrap"><table class="models"><thead><tr><th>Catalog name</th><th>Hugging Face model</th><th>Type</th><th>Sizing</th><th>Notes</th></tr></thead><tbody>
             ${c.modelGroups.map(g => `<tr class="grp"><td colspan="5">${fmt(g.title)} <span class="muted">(${g.rows.length})</span></td></tr>${g.rows.map(m => `<tr><td class="k">${esc(m[0])}</td><td class="v">${esc(m[1])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}</td><td class="small">${fmt(m[4])}</td></tr>`).join('')}`).join('')}</tbody></table></div>
           <p class="small muted" style="margin-top:8px">${c.modelGroups.reduce((n, g) => n + g.rows.length, 0)} entries from ${srcLink('inf:model_manager/models.yaml')}. Sizing is the catalog's CPU and memory request per pod, or the GPU count.</p></div>` : ''}
         <div class="sec"><h4>Why this component</h4><div class="why"><p>${fmt(c.why)}</p></div></div>
         <div class="sec b-only"><h4>Business value</h4><ul>${c.biz.map(x => `<li>${fmt(x)}</li>`).join('')}</ul></div>
-        <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span><span class="tag fact">Repo fact</span></span><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>
+        <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>
         <div class="sec t-only" id="cfg"><h4>How it is configured</h4>
           <dl class="kv" style="margin-bottom:14px"><dt>Switch</dt><dd>${esc(cfg.sw)}</dd><dt>File</dt><dd>${esc(cfg.file)}</dd></dl>
           <div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead><tbody>
@@ -294,7 +301,7 @@
         ${(l.notes || []).map(x => `<div class="note">${fmt(x)}</div>`).join('')}
         ${l.c && l.c.length ? `<h4>Components in this step</h4><div class="chips" style="margin-bottom:14px">${l.c.map(chip).join('')}</div>` : ''}
         ${l.links ? `<p class="small">${l.links.map(k => `<a href="${k[1]}">${esc(k[0])} →</a>`).join(' &nbsp; ')}</p>` : ''}
-        <p class="small muted"><span class="tag fact">Repo fact</span> Sources: ${l.src.map(srcLink).join(', ')}</p>
+        <p class="small muted">Sources: ${l.src.map(srcLink).join(', ')}</p>
         <div class="controls">
           ${prev ? `<a class="btn" href="#${prev.l.id}">← Back</a>` : ''}
           <button type="button" class="btn${done.has(l.id) ? '' : ' primary'}" data-done>${done.has(l.id) ? 'Mark as not done' : next ? 'Mark done and continue →' : 'Mark done'}</button>
