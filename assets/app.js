@@ -63,14 +63,18 @@
   /* ── overview: architecture ── */
   function pageIndex() {
     const el = $('#arch-root'); if (!el) return;
-    el.innerHTML = `<div class="arch">
+    const V = '20261205e';
+    el.innerHTML = `<h3 class="arch-h">Explore the seven blocks</h3>
+      <div class="arch">
       <div class="stack">
         <div class="layer"><h4>Your agents</h4><div class="chips"><span>LangGraph</span><span>CrewAI</span><span>OpenAI Agents SDK</span><span>Microsoft Agent Framework</span><span>OpenClaw</span><span>Flowise</span><span>Any OpenAI-compatible framework</span></div></div>
         <div class="blocks">${D.blocks.map(b => `<button type="button" class="block" data-b="${b.id}" data-block="${b.id}" aria-pressed="false"><small>BLOCK ${b.n}</small><b>${esc(b.short)}</b><span>${esc(b.provider)}</span></button>`).join('')}</div>
         <div class="layer"><h4>Platform</h4><div class="chips"><span>Kubernetes</span><span>Istio ambient mesh</span><span>Helm · Ansible</span><span>Docker Compose</span></div></div>
         <div class="layer"><h4>Hybrid compute</h4><div class="chips"><span>Intel® Xeon®: orchestration, execution and CPU inference</span><span>GPUs: inference for larger and reasoning-heavy models</span><span>Cloud LLMs: external endpoints on the same gateway</span></div></div>
       </div>
-      <aside class="card panel" id="arch-panel" aria-live="polite"></aside></div>`;
+      <aside class="card panel" id="arch-panel" aria-live="polite"></aside></div>
+      <h3 class="arch-h" style="margin-top:28px">How it fits together</h3>
+      <figure class="archfig"><a href="architecture.html" title="Open the interactive diagram"><img class="lt" src="assets/architecture-light.svg?v=${V}" alt="Architecture of the Intel Agent Toolkit: agents call the Envoy Gateway and LiteLLM gateway, which screens prompts, routes through the Hybrid Router to models on Intel Xeon, GPU or cloud, and records traces; agents also use MCP tools, the Agent Sandbox, Redis and pgvector."><img class="dk" src="assets/architecture-dark.svg?v=${V}" alt="" aria-hidden="true"></a><figcaption class="small muted">How a request and an agent's tool, sandbox and memory calls move through the stack. <a href="architecture.html">Open the interactive diagram →</a></figcaption></figure>`;
     const panel = $('#arch-panel');
     const show = id => {
       const b = block(id), cs = D.components.filter(c => c.block === id);

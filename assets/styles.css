@@ -345,3 +345,13 @@ pre.hit, #cfg.hit { outline: 3px solid var(--cyan); outline-offset: 2px; }
   .flowd .stage:not(:last-child)::after { display: none; }
   .flowd .box { min-height: 0; }
 }
+
+/* Home: architecture diagram (generated with Archify) */
+.archfig { margin: 0; }
+.archfig a { display: block; }
+.archfig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.archfig .dk, [data-theme="dark"] .archfig .lt { display: none; }
+[data-theme="dark"] .archfig .dk { display: block; }
+.archfig figcaption { margin-top: 8px; }
+.archfig figcaption a { display: inline; }
+.arch-h { margin: 0 0 12px; }

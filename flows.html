@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flows · Intel Agent Toolkit explained</title>
-<link rel="stylesheet" href="assets/styles.css?v=20261205b">
-<script src="assets/data.js?v=20261205b"></script>
-<script src="assets/app.js?v=20261205b"></script>
+<link rel="stylesheet" href="assets/styles.css?v=20261205e">
+<script src="assets/data.js?v=20261205e"></script>
+<script src="assets/app.js?v=20261205e"></script>
 </head>
 <body>
 <main><div class="wrap">
@@ -34,7 +34,7 @@
         <p>Clients call <code>inference.&lt;domain&gt;</code> with a Keycloak token. The edge gateway validates it and forwards straight to the AI gateway. There is no LiteLLM, so no virtual keys, guardrail or Langfuse traces in the path.</p>
         <pre class="t-only"><code>Client → eg-gateway (JWT via Keycloak) → ai-gateway → model</code></pre></div>
     </div>
-    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> From <a class="ext" href="https://github.com/intel/enterprise-inference/blob/main/docs/reference/request-flow.md" target="_blank" rel="noopener">enterprise-inference/docs/reference/request-flow.md</a>.</p>
+    <p class="small muted" style="margin-top:10px"><span class="tag fact">Repo fact</span> From <a class="ext" href="https://github.com/intel/inference-toolkit/blob/main/docs/reference/request-flow.md" target="_blank" rel="noopener">inference-toolkit/docs/reference/request-flow.md</a>.</p>
   </section>
 </div></main>
 </body>

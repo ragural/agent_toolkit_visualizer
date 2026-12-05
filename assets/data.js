@@ -2,14 +2,14 @@
    Text supports `code` and **bold**. Every Intel differentiator is tagged
      k:'fact' = stated in the repos (s = source file)
    Source prefixes: at = intel/agent-toolkit, tm = intel/toolkit-manager (Toolkit Manager, formerly enterprise-ai-solutions),
-                    inf = intel/enterprise-inference (Inference Toolkit) */
+                    inf = intel/inference-toolkit (Inference Toolkit) */
 window.ATK = (function () {
   const meta = {
-    snapshot: 'Repos read on 29 Nov 2026: agent-toolkit @ b3a2959 (20 Nov), toolkit-manager (formerly enterprise-ai-solutions) @ 7761aee (26 Nov, v1.1.0), enterprise-inference @ 8389f47 (24 Nov).',
+    snapshot: 'Repos read on 29 Nov 2026: agent-toolkit @ b3a2959 (20 Nov), toolkit-manager (formerly enterprise-ai-solutions) @ 7761aee (26 Nov, v1.1.0), inference-toolkit (formerly enterprise-inference) @ 8389f47 (24 Nov).',
     repos: {
       at: { name: 'intel/agent-toolkit', url: 'https://github.com/intel/agent-toolkit', blob: 'https://github.com/intel/agent-toolkit/blob/main/' },
       tm: { name: 'intel/toolkit-manager', url: 'https://github.com/intel/toolkit-manager', blob: 'https://github.com/intel/toolkit-manager/blob/main/' },
-      inf: { name: 'intel/enterprise-inference', url: 'https://github.com/intel/enterprise-inference', blob: 'https://github.com/intel/enterprise-inference/blob/main/' }
+      inf: { name: 'intel/inference-toolkit', url: 'https://github.com/intel/inference-toolkit', blob: 'https://github.com/intel/inference-toolkit/blob/main/' }
     }
   };
 
@@ -17,7 +17,7 @@ window.ATK = (function () {
     { label: 'Intel Inference Microservices catalog', url: 'https://swcatalog.intel.com/developers/inference-microservices', note: 'The model images behind the default `iims` serving runtime.' },
     { label: 'intel/agent-toolkit', url: meta.repos.at.url, note: 'Agent layer: memory, sandboxes, KubeRay, Docker Compose, docs.' },
     { label: 'intel/toolkit-manager (Toolkit Manager)', url: meta.repos.tm.url, note: 'The installer plus the infrastructure and platform layers. Formerly `intel/enterprise-ai-solutions`; the old address still resolves.' },
-    { label: 'intel/enterprise-inference (Inference Toolkit)', url: meta.repos.inf.url, note: 'Gateway, model serving, LiteLLM, Langfuse, model-manager.' },
+    { label: 'intel/inference-toolkit (Inference Toolkit)', url: meta.repos.inf.url, note: 'Gateway, model serving, LiteLLM, Langfuse, model-manager.' },
     { label: 'Agent Toolkit quick start', url: meta.repos.at.blob + 'docs/README.md', note: 'Deployment options and feature guides.' }
   ];
 
@@ -2555,7 +2555,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
     "verify": [
      "`curl -s http://localhost:8080/healthz` returns `{\"status\":\"ok\"}`.",
      "`python -c \"import os, psycopg; print(psycopg.connect(os.environ['DATABASE_URL']).execute('select 1').fetchone())\"` prints `(1,)`.",
-     "`python -c \"from openai import OpenAI; import os; print([m.id for m in OpenAI(base_url=os.environ['BASE_URL'], api_key=os.environ['TOKEN']).models.list()])\"` lists the three models on the key."
+     "`python -c \"from openai import OpenAI; import os; print([m.id for m in OpenAI(base_url=os.environ['BASE_URL'], api_key=os.environ['TOKEN']).models.list()])\"` lists the four models on the key."
     ],
     "wrong": [
      [
@@ -2745,7 +2745,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
      },
      {
       "t": "Run it",
-      "c": "python research_agent.py \\\n  \"How does NUMA-aware CPU pinning affect LLM inference throughput on Xeon?\" \\\n  https://raw.githubusercontent.com/intel/agent-toolkit/main/docs/xeon-model-configuration.md \\\n  https://raw.githubusercontent.com/intel/enterprise-inference/main/docs/reference/cpu-pinning.md \\\n  https://raw.githubusercontent.com/intel/toolkit-manager/main/docs/configuration/nri-cpu-balloons.md"
+      "c": "python research_agent.py \\\n  \"How does NUMA-aware CPU pinning affect LLM inference throughput on Xeon?\" \\\n  https://raw.githubusercontent.com/intel/agent-toolkit/main/docs/xeon-model-configuration.md \\\n  https://raw.githubusercontent.com/intel/inference-toolkit/main/docs/reference/cpu-pinning.md \\\n  https://raw.githubusercontent.com/intel/toolkit-manager/main/docs/configuration/nri-cpu-balloons.md"
      },
      {
       "t": "What to expect",
