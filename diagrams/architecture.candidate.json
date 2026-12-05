@@ -1,0 +1,406 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Intel Agent Toolkit architecture",
+    "locale": "en",
+    "output": "architecture.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Agent workload"
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "clients",
+      "type": "external",
+      "label": "Apps and users",
+      "sublabel": "outside the cluster",
+      "pos": [
+        465,
+        20
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "agents",
+      "type": "frontend",
+      "label": "Your agents",
+      "sublabel": "in-cluster · LangGraph · CrewAI",
+      "emphasis": true,
+      "pos": [
+        60,
+        250
+      ],
+      "size": [
+        240,
+        480
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "backend",
+      "label": "Envoy Gateway",
+      "sublabel": "TLS edge · in-cluster",
+      "href": "components.html#edge",
+      "pos": [
+        470,
+        150
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "litellm",
+      "type": "backend",
+      "label": "LiteLLM gateway",
+      "sublabel": "virtual keys · budgets",
+      "href": "components.html#litellm",
+      "pos": [
+        620,
+        270
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "Keycloak",
+      "sublabel": "SSO · agent realm",
+      "href": "components.html#keycloak",
+      "pos": [
+        245,
+        150
+      ],
+      "size": [
+        120,
+        64
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "Content-safety guardrail",
+      "sublabel": "qwen3guard · fail-closed",
+      "href": "components.html#guardrails",
+      "pos": [
+        605,
+        410
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "Hybrid Router",
+      "sublabel": "model by complexity tier",
+      "href": "components.html#hybrid-router",
+      "pos": [
+        900,
+        270
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "aigw",
+      "type": "backend",
+      "label": "Envoy AI Gateway + KServe",
+      "sublabel": "model endpoints",
+      "href": "components.html#ai-gateway",
+      "pos": [
+        885,
+        410
+      ],
+      "size": [
+        220,
+        64
+      ]
+    },
+    {
+      "id": "xeon",
+      "type": "backend",
+      "label": "Models on Intel Xeon",
+      "sublabel": "vLLM · OpenVINO · Intel microservices",
+      "tag": "NUMA pinned",
+      "href": "components.html#runtimes",
+      "pos": [
+        1035,
+        550
+      ],
+      "size": [
+        230,
+        72
+      ]
+    },
+    {
+      "id": "gpu",
+      "type": "backend",
+      "label": "Models on GPU",
+      "sublabel": "larger and reasoning models",
+      "href": "components.html#models",
+      "pos": [
+        670,
+        550
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "cloudllm",
+      "type": "external",
+      "label": "Cloud LLMs",
+      "sublabel": "external endpoints",
+      "pos": [
+        1130,
+        20
+      ],
+      "size": [
+        130,
+        64
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "MCP tools",
+      "sublabel": "bring your own servers",
+      "href": "components.html#mcp",
+      "pos": [
+        420,
+        410
+      ],
+      "size": [
+        160,
+        60
+      ]
+    },
+    {
+      "id": "sandbox",
+      "type": "backend",
+      "label": "Agent Sandbox",
+      "sublabel": "disposable isolated pods",
+      "href": "components.html#agent-sandbox",
+      "pos": [
+        420,
+        494
+      ],
+      "size": [
+        180,
+        60
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis Stack",
+      "sublabel": "session state",
+      "href": "components.html#redis",
+      "pos": [
+        420,
+        578
+      ],
+      "size": [
+        140,
+        60
+      ]
+    },
+    {
+      "id": "pgvector",
+      "type": "database",
+      "label": "PostgreSQL + pgvector",
+      "sublabel": "long-term memory",
+      "href": "components.html#pgvector",
+      "pos": [
+        420,
+        662
+      ],
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "langfuse",
+      "type": "backend",
+      "label": "Langfuse",
+      "sublabel": "traces · cost",
+      "href": "components.html#langfuse",
+      "pos": [
+        925,
+        150
+      ],
+      "size": [
+        120,
+        64
+      ]
+    },
+    {
+      "id": "obs",
+      "type": "backend",
+      "label": "Prometheus · Grafana",
+      "sublabel": "metrics · Loki logs · Tempo",
+      "href": "components.html#obs",
+      "pos": [
+        898,
+        680
+      ],
+      "size": [
+        195,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Kubernetes cluster · Istio ambient mesh",
+      "wraps": [
+        "agents",
+        "edge",
+        "litellm",
+        "keycloak",
+        "guard",
+        "router",
+        "aigw",
+        "xeon",
+        "gpu",
+        "mcp",
+        "sandbox",
+        "redis",
+        "pgvector",
+        "langfuse",
+        "obs"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "clients-edge",
+      "from": "clients",
+      "to": "edge",
+      "label": "HTTPS /v1",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-litellm",
+      "from": "edge",
+      "to": "litellm",
+      "label": "route",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agents-litellm",
+      "from": "agents",
+      "to": "litellm",
+      "label": "model calls · in-cluster",
+      "variant": "emphasis"
+    },
+    {
+      "id": "keycloak-edge",
+      "from": "keycloak",
+      "to": "edge",
+      "label": "token check",
+      "variant": "security"
+    },
+    {
+      "id": "litellm-guard",
+      "from": "litellm",
+      "to": "guard",
+      "label": "screen prompt",
+      "variant": "security"
+    },
+    {
+      "id": "litellm-router",
+      "from": "litellm",
+      "to": "router",
+      "label": "classify",
+      "variant": "emphasis"
+    },
+    {
+      "id": "router-aigw",
+      "from": "router",
+      "to": "aigw",
+      "label": "chosen model",
+      "variant": "emphasis"
+    },
+    {
+      "id": "aigw-xeon",
+      "from": "aigw",
+      "to": "xeon",
+      "label": "CPU inference",
+      "variant": "emphasis"
+    },
+    {
+      "id": "aigw-gpu",
+      "from": "aigw",
+      "to": "gpu",
+      "label": "GPU inference"
+    },
+    {
+      "id": "router-cloud",
+      "from": "router",
+      "to": "cloudllm",
+      "label": "external tier",
+      "variant": "dashed"
+    },
+    {
+      "id": "agents-mcp",
+      "from": "agents",
+      "to": "mcp",
+      "label": "tool calls"
+    },
+    {
+      "id": "agents-sandbox",
+      "from": "agents",
+      "to": "sandbox",
+      "label": "run code"
+    },
+    {
+      "id": "agents-redis",
+      "from": "agents",
+      "to": "redis",
+      "label": "session state"
+    },
+    {
+      "id": "agents-pgvector",
+      "from": "agents",
+      "to": "pgvector",
+      "label": "store + recall"
+    },
+    {
+      "id": "litellm-langfuse",
+      "from": "litellm",
+      "to": "langfuse",
+      "label": "traces",
+      "variant": "dashed"
+    },
+    {
+      "id": "aigw-obs",
+      "from": "aigw",
+      "to": "obs",
+      "label": "metrics",
+      "variant": "dashed"
+    }
+  ]
+}

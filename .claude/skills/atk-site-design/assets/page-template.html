@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAGE NAME · Intel Agent Toolkit explained</title>
+<meta name="description" content="One sentence describing this page for search results and link previews.">
+<link rel="stylesheet" href="assets/styles.css?v=0">
+<script src="assets/data.js?v=0"></script>
+<script src="assets/app.js?v=0"></script>
+</head>
+<body>
+<main><div class="wrap">
+  <div class="page-head">
+    <span class="eyebrow">PAGE NAME</span>
+    <h1>What this page helps the reader do</h1>
+    <p class="lede">Two or three sentences: who the page is for and what they will find.</p>
+  </div>
+
+  <!-- Static content: write it here. -->
+  <section>
+    <h2>Section heading</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Column</th><th>Column</th></tr></thead>
+      <tbody><tr><td>Cell</td><td>Cell</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <!-- Data-driven content: leave an empty root and render it from assets/app.js. -->
+  <section><div class="grid g2" id="PAGE-root"></div></section>
+</div></main>
+</body>
+</html>
+<!-- After copying: run `node tools/bump-version.mjs` so the ?v= tags match the other pages,
+     then delete this comment. The header, navigation and footer are added by assets/app.js. -->

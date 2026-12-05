@@ -60,7 +60,7 @@
   /* ── overview: architecture ── */
   function pageIndex() {
     const el = $('#arch-root'); if (!el) return;
-    const V = '20261205n';
+    const V = '20261205o';
     el.innerHTML = `<h3 class="arch-h">Explore the seven blocks</h3>
       <div class="arch">
       <div class="stack">

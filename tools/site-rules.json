@@ -1,0 +1,15 @@
+{
+  "blockCount": 7,
+  "statuses": ["on", "off", "byo", "opt"],
+  "nonEmptyArrays": ["text", "verify", "src", "steps", "lessons", "biz", "intel"],
+  "generatedPages": ["architecture.html"],
+  "retiredText": [
+    { "pattern": "Positioning", "reason": "the \"Positioning\" label and items were removed from the site; do not bring them back" },
+    { "pattern": "Repo fact", "reason": "the \"Repo fact\" label was removed from the site; keep the source link, drop the label" },
+    { "pattern": "intel/enterprise-inference", "reason": "the repository is intel/inference-toolkit (https://github.com/intel/inference-toolkit)" },
+    { "pattern": "github\\.com/intel/enterprise-ai-solutions", "reason": "the repository is intel/toolkit-manager" },
+    { "pattern": "Per-model Intel image", "reason": "the label is \"Inference Service Docker Image\"" },
+    { "pattern": "\\b0 GPUs?\\b|no GPUs? (needed|required)|without (a |any )?GPUs?\\b", "flags": "i", "reason": "the stack is hybrid (Intel Xeon, GPU and cloud); do not describe it as GPU-free" },
+    { "pattern": "How to read this site|Release scope|The core insight, from", "reason": "this section was removed from the site by the owner" }
+  ]
+}
