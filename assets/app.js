@@ -44,10 +44,8 @@
     const footer = document.createElement('footer');
     footer.innerHTML = `<div class="wrap"><div class="cols">
       <div><h4>Related links</h4><ul>${D.links.map(l => `<li><a class="ext" href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a><span>${fmt(l.note)}</span></li>`).join('')}</ul></div>
-      <div><h4>How to read this site</h4>
-        <p class="small muted">${esc(D.meta.snapshot)} The repositories change; confirm details against them before quoting.</p>
-        <p class="small muted">Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names may be claimed as the property of others.</p>
-      </div></div></div>`;
+      </div>
+      <p class="small muted" style="margin-top:18px">Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names may be claimed as the property of others.</p></div>`;
     document.body.append(footer);
 
     const syncView = () => header.querySelectorAll('[data-setview]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setview === root.dataset.view)));
@@ -62,7 +60,7 @@
   /* ── overview: architecture ── */
   function pageIndex() {
     const el = $('#arch-root'); if (!el) return;
-    const V = '20261205j';
+    const V = '20261205m';
     el.innerHTML = `<h3 class="arch-h">Explore the seven blocks</h3>
       <div class="arch">
       <div class="stack">
@@ -81,7 +79,7 @@
       syncFrame();
       try {
         const d = frame.contentDocument, st = d.createElement('style');
-        st.textContent = '#reader-rail, #node-outline, .reader-rail, .node-outline, footer { display: none !important; } html, body { overflow: hidden !important; }';
+        st.textContent = '#reader-rail, #node-outline, .reader-rail, .node-outline, footer, .header-row h1, .header-row .pulse-dot { display: none !important; } html, body { overflow: hidden !important; }';
         d.head.append(st);
         const fit2 = () => { frame.style.height = '10px'; frame.style.height = d.documentElement.scrollHeight + 'px'; };
         fit2(); new ResizeObserver(() => { clearTimeout(frame._t); frame._t = setTimeout(fit2, 150); }).observe(frame);

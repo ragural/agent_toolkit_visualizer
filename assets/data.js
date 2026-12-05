@@ -18,7 +18,6 @@ window.ATK = (function () {
     { label: 'intel/agent-toolkit', url: meta.repos.at.url, note: 'Agent layer: memory, sandboxes, KubeRay, Docker Compose, docs.' },
     { label: 'intel/toolkit-manager (Toolkit Manager)', url: meta.repos.tm.url, note: 'The installer plus the infrastructure and platform layers. Formerly `intel/enterprise-ai-solutions`; the old address still resolves.' },
     { label: 'intel/inference-toolkit (Inference Toolkit)', url: meta.repos.inf.url, note: 'Gateway, model serving, LiteLLM, Langfuse, model-manager.' },
-    { label: 'Agent Toolkit quick start', url: meta.repos.at.blob + 'docs/README.md', note: 'Deployment options and feature guides.' }
   ];
 
   const blocks = [
@@ -1180,7 +1179,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
     { id: 'field', name: 'Intel field / solutions architect', kind: 'Explains', asks: 'What is the Xeon story, and what can I show?',
       cares: ['A clear differentiator per component', 'A clear walkthrough to present', 'Honest scope of the current release'],
       gets: ['Differentiators on every component page, each linked to its repository source.', 'Step-through flows for the platform and for each solution.', 'Release limits called out, so nothing is over-promised.'],
-      start: [['Architecture', 'index.html#arch'], ['All components', 'components.html'], ['Release scope', 'index.html#scope']], comps: ['nri', 'runtimes', 'hybrid-router', 'kata', 'installer'] },
+      start: [['Architecture', 'index.html#arch'], ['All components', 'components.html']], comps: ['nri', 'runtimes', 'hybrid-router', 'kata', 'installer'] },
     { id: 'partner', name: 'ISV / systems integrator', kind: 'Extends', asks: 'Can I build my product or practice on this?',
       cares: ['Replaceable components', 'Multi-tenant routing', 'A repeatable delivery method'],
       gets: ['A provider pattern: swap one block at a time without touching the others.', 'Gateway routing per tenant, version or canary with standard Kubernetes resources.', 'An installer that takes new layers and roles, so your solution deploys the same way.'],

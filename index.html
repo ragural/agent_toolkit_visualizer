@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intel® Agent Toolkit, explained part by part</title>
 <meta name="description" content="Intel® Agent Toolkit, explained part by part: what each part does, how it is configured, why it is there and what it is worth.">
-<link rel="stylesheet" href="assets/styles.css?v=20261205j">
-<script src="assets/data.js?v=20261205j"></script>
-<script src="assets/app.js?v=20261205j"></script>
+<link rel="stylesheet" href="assets/styles.css?v=20261205m">
+<script src="assets/data.js?v=20261205m"></script>
+<script src="assets/app.js?v=20261205m"></script>
 </head>
 <body>
 <main><div class="wrap">
@@ -78,35 +78,6 @@
     <p class="small muted" style="margin-top:10px">This is the README's own comparison, with the GPU row reworded as hybrid. The durations and cost ratings are its estimates, with no benchmark behind them in the repository.</p>
   </section>
 
-  <section id="scope">
-    <span class="eyebrow">Release scope</span>
-    <h2>What is on, what is optional, what is not here yet</h2>
-    <div class="grid g3">
-      <div class="card"><h3>On after a default install</h3><ul>
-        <li>LiteLLM gateway with virtual keys, Hybrid Router and Langfuse</li>
-        <li>Content-safety guardrail with the <code>qwen3guard</code> model</li>
-        <li>Default model <code>qwen2-5-coder-14b</code> on CPU</li>
-        <li>Redis Stack and pgvector</li>
-        <li>Agent Sandbox with a warm pool of five</li>
-        <li>Keycloak realm, Istio mesh, Prometheus and Grafana</li></ul></div>
-      <div class="card"><h3>One switch away</h3><ul>
-        <li>Kata Containers microVM sandboxes</li>
-        <li>NVIDIA OpenShell policy sandboxes</li>
-        <li>KubeRay distributed compute</li>
-        <li>vLLM Semantic Router</li>
-        <li>KEDA autoscaling and Velero backup</li>
-        <li>Docker Compose instead of Kubernetes</li></ul></div>
-      <div class="card"><h3>Not in this release</h3><ul>
-        <li>Flowise plugin</li>
-        <li>Intel® Arc™ (XPU) deployment</li>
-        <li>Rack-scale AI fabric networking</li>
-        <li>Burn tests and the post-deploy report file</li>
-        <li>The pre-bundled Coding Agent UI</li>
-        <li>A deployed MCP server role (bring your own)</li></ul></div>
-    </div>
-    <p class="small muted" style="margin-top:10px">The business use cases the README lists are examples and are not pre-bundled. See <a href="solutions.html">Solutions</a> for how each maps onto the components.</p>
-  </section>
-
   <section>
     <span class="eyebrow">Where next</span>
     <h2>Pick the route that fits the conversation</h2>
@@ -114,6 +85,7 @@
       <a class="card" href="components.html"><h3>Components</h3><p class="muted">What each part does, how it is configured, why it is there and where Intel adds something.</p></a>
       <a class="card" href="flows.html"><h3>Flows</h3><p class="muted">Step through a request, a sandboxed code run, memory retrieval and the install.</p></a>
       <a class="card" href="solutions.html"><h3>Solutions</h3><p class="muted">Seven agent solutions and the components each one uses.</p></a>
+      <a class="card" href="learn.html"><h3>Learn</h3><p class="muted">Bring up the stack step by step, operate it, then build a research agent on it.</p></a>
       <a class="card" href="personas.html"><h3>Personas</h3><p class="muted">What a CIO, a CISO, a platform engineer and a developer each need to hear.</p></a>
     </div>
   </section>
