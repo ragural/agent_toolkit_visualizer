@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gather: read the sources inside a sandbox · Intel Agent Toolkit Documentation</title>
+<meta name="description" content="Fetching and parsing pages from the internet is the riskiest thing this agent does. It happens in a sandbox, and only text comes back.">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('atk-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="../assets/doc.css?v=20261208">
+<script src="../search-index.js?v=20261208" defer></script>
+<script src="../assets/doc.js?v=20261208" defer></script>
+</head>
+<body>
+<a class="skip" href="#main-content">Skip to main content</a>
+<header class="top">
+  <button type="button" class="icon menu" id="menu-btn" aria-label="Open navigation menu" aria-expanded="false"><span></span></button>
+  <a class="brand" href="../../index.html"><b>intel</b><span>agent toolkit</span></a>
+  <nav aria-label="Main navigation">
+    <a href="../index.html" aria-current="page">Documentation</a>
+    <a href="../../index.html">Overview</a>
+    <a href="../../solutions.html">Solutions</a>
+    <a href="../../learn.html">Learn</a>
+  </nav>
+  <div class="tools">
+    <button type="button" class="icon" id="search-btn" aria-label="Search docs"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button type="button" class="icon" id="theme-btn" aria-label="Switch colour theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<main id="main-content" tabindex="-1">
+<div class="shell">
+  <div class="bar">
+    <details class="product"><summary>Intel® Agent Toolkit<span class="chev" aria-hidden="true"></span></summary>
+      <div class="menu-pop">
+        <a href="../index.html">Documentation</a>
+        <a href="../../index.html">Explainer site</a>
+        <a href="https://github.com/intel/agent-toolkit" target="_blank" rel="noopener">intel/agent-toolkit</a><a href="https://github.com/intel/toolkit-manager" target="_blank" rel="noopener">intel/toolkit-manager (Toolkit Manager)</a><a href="https://github.com/intel/inference-toolkit" target="_blank" rel="noopener">intel/inference-toolkit (Inference Toolkit)</a>
+      </div></details>
+    <div class="status"><span><i class="dot" aria-hidden="true"></i>Based on the project repositories</span><span>Updated Dec 8, 2026</span><a href="https://github.com/intel/agent-toolkit" target="_blank" rel="noopener">View on GitHub ↗</a></div>
+  </div>
+  <div class="cols">
+    <aside class="side" id="side">
+      <div class="search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search docs..." autocomplete="off" aria-label="Search docs"><kbd>Ctrl+K</kbd><div class="results" id="results" hidden></div></div>
+      <nav aria-label="Docs sections"><div class="grp"><button type="button" aria-expanded="true">Get started<span class="chev" aria-hidden="true"></span></button><ul><li><a href="../get-started/architecture.html">Architecture</a></li><li><a href="../get-started/how-it-works.html">How it works</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Plan<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../plan/what.html">Know what you are installing</a></li><li><a href="../plan/size.html">Size the hardware</a></li><li><a href="../plan/nodes.html">Prepare the nodes</a></li><li><a href="../plan/names.html">Plan names, certificates and credentials</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Install<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../install/configure.html">Get Toolkit Manager and prepare the machine</a></li><li><a href="../install/init.html">Create the environment</a></li><li><a href="../install/config.html">Set your configuration</a></li><li><a href="../install/install.html">Run the install</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Verify<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../verify/health.html">Check cluster health</a></li><li><a href="../verify/first-request.html">Send the first request</a></li><li><a href="../verify/access.html">Open the web consoles</a></li><li><a href="../verify/keys.html">Issue keys to teams</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Operate<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../operate/routine.html">Run a daily health routine</a></li><li><a href="../operate/models.html">Add, remove and scale models</a></li><li><a href="../operate/change.html">Change settings and turn features on</a></li><li><a href="../operate/scale.html">Add or remove worker nodes</a></li><li><a href="../operate/backup.html">Back up and restore</a></li><li><a href="../operate/upgrade.html">Upgrade to a new release</a></li><li><a href="../operate/troubleshoot.html">Troubleshoot methodically</a></li><li><a href="../operate/teardown.html">Remove or rebuild</a></li></ul></div><div class="grp"><button type="button" aria-expanded="true">Build an agent<span class="chev" aria-hidden="true"></span></button><ul><li><a href="../build-an-agent/agent-design.html">What you will build</a></li><li><a href="../build-an-agent/agent-qwen.html">Bring up a Qwen model on Xeon</a></li><li><a href="../build-an-agent/agent-platform.html">Prepare the platform for the agent</a></li><li><a href="../build-an-agent/agent-workspace.html">Set up the workspace</a></li><li><a href="../build-an-agent/agent-plan.html">Plan: call the gateway, let the router pick the model</a></li><li><a href="../build-an-agent/agent-gather.html" aria-current="page">Gather: read the sources inside a sandbox</a></li><li><a href="../build-an-agent/agent-memory.html">Remember: embeddings and pgvector</a></li><li><a href="../build-an-agent/agent-run.html">Synthesise, and run it end to end</a></li><li><a href="../build-an-agent/agent-observe.html">Watch the run in Langfuse and LiteLLM</a></li><li><a href="../build-an-agent/agent-production.html">Move it into the cluster, then grow it</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Components<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../components/gateway.html">API gateway &amp; access control</a></li><li><a href="../components/routing.html">Inference &amp; intelligent routing</a></li><li><a href="../components/tools.html">Actions &amp; tools</a></li><li><a href="../components/sandbox.html">Code execution &amp; sandbox</a></li><li><a href="../components/memory.html">Memory, state &amp; context</a></li><li><a href="../components/observe.html">Observability &amp; telemetry</a></li><li><a href="../components/deploy.html">Deployment &amp; orchestration</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Reference<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/models.html">Supported models</a></li><li><a href="../reference/intel-technologies.html">Intel technologies</a></li><li><a href="../reference/solutions.html">Solution blueprints</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">General<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../glossary.html">Glossary</a></li></ul></div></nav>
+    </aside>
+    <article>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span class="sep">›</span><span>Build an agent</span><span class="sep">›</span><span class="cur">Gather: read the sources inside a sandbox</span></nav>
+      <h1>Gather: read the sources inside a sandbox</h1>
+      <div class="md"><p class="lead">Fetching and parsing pages from the internet is the riskiest thing this agent does. It happens in a sandbox, and only text comes back.</p><p class="meta">Time: 15 minutes</p><p><code>create_sandbox</code> claims a ready pod from the warm pool <code>python-pool</code>, so there is no start-up wait. The agent adds the router token to the sandbox&#39;s HTTP session, runs a small fetch script once per source, and always terminates the sandbox at the end.</p><p><code>commands.run</code> starts a command without a shell, so the pipe is wrapped in <code>sh -c</code>. The script and the URL are passed base64-encoded so that nothing in a URL can break out of the command line.</p><p>Sandbox code reaches public addresses only. Private ranges, the node, the Kubernetes API and cluster services are blocked, which is what stops a malicious page from turning the sandbox against the cluster.</p><h2 id="code-and-commands">Code and commands</h2><p class="code-t">research_agent.py: gather</p><div class="code"><div class="code-h"><span>python</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code># Runs inside the sandbox: fetch one page and print its visible text.
+FETCH = r&#39;&#39;&#39;
+import base64, html.parser, sys, urllib.request
+class Text(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__(); self.out = []; self.skip = 0
+    def handle_starttag(self, tag, attrs):
+        if tag in (&quot;script&quot;, &quot;style&quot;, &quot;noscript&quot;): self.skip += 1
+    def handle_endtag(self, tag):
+        if tag in (&quot;script&quot;, &quot;style&quot;, &quot;noscript&quot;) and self.skip: self.skip -= 1
+    def handle_data(self, data):
+        if not self.skip and data.strip(): self.out.append(data.strip())
+url = base64.b64decode(sys.argv[1]).decode()
+req = urllib.request.Request(url, headers={&quot;User-Agent&quot;: &quot;research-agent&quot;})
+raw = urllib.request.urlopen(req, timeout=30).read(2000000).decode(&quot;utf-8&quot;, &quot;replace&quot;)
+p = Text(); p.feed(raw); print(&quot; &quot;.join(p.out)[:60000])
+&#39;&#39;&#39;
+
+
+def gather(urls):
+    &quot;&quot;&quot;Read every source inside one sandbox, so untrusted pages never touch this machine.&quot;&quot;&quot;
+    client = SandboxClient(connection_config=SandboxDirectConnectionConfig(
+        api_url=os.environ.get(&quot;SANDBOX_URL&quot;, &quot;http://localhost:8080&quot;)))
+    sandbox = client.create_sandbox(warmpool=&quot;python-pool&quot;, namespace=&quot;agent-sandbox-system&quot;)
+    sandbox.connector.session.headers[&quot;Authorization&quot;] = f&quot;Bearer {os.environ[&#39;ROUTER_AUTH_TOKEN&#39;]}&quot;
+    script = base64.b64encode(FETCH.encode()).decode()
+    pages = {}
+    try:
+        for url in urls:
+            arg = base64.b64encode(url.encode()).decode()
+            # commands.run starts without a shell, so wrap the pipe in sh -c
+            r = sandbox.commands.run(f&#39;sh -c &quot;echo {script} | base64 -d | python3 - {arg}&quot;&#39;)
+            if (r.stdout or &quot;&quot;).strip():
+                pages[url] = r.stdout
+            else:
+                print(f&quot;  skipped {url}: {(getattr(r, &#39;stderr&#39;, &#39;&#39;) or &#39;&#39;).strip()[-200:]}&quot;, file=sys.stderr)
+    finally:
+        sandbox.terminate()
+    return pages
+</code></pre></div><h2 id="verify">Verify</h2><ul><li><code>python -c &quot;import research_agent as a; print({u: len(t) for u, t in a.gather([&#39;https://example.com&#39;]).items()})&quot;</code> prints the URL with a character count.</li><li><code>kubectl get pods -n agent-sandbox-system</code> shows the warm pool back at its full size shortly afterwards.</li></ul><h2 id="troubleshooting">Troubleshooting</h2><div class="tbl"><table><thead><tr><th>Symptom</th><th>What to do</th></tr></thead><tbody><tr><td><code>401</code> from the router</td><td>The ServiceAccount token is missing or has expired; create a new one.</td></tr><tr><td>Every source is skipped</td><td>The sandbox cannot reach the address. Private addresses are blocked by design, and that includes a corporate proxy on a private address.</td></tr><tr><td><code>create_sandbox</code> waits a long time</td><td>The warm pool is empty: <code>kubectl get sandboxwarmpool -n agent-sandbox-system</code>.</td></tr></tbody></table></div><blockquote><p>For sources you do not trust at all, the same code runs in a Kata microVM sandbox by switching to the Kata warm pool.</p></blockquote><h2 id="related">Related</h2><ul><li><a href="../components/sandbox.html#agent-sandbox">Agent Sandbox</a></li><li><a href="../components/sandbox.html#kata">Kata Containers microVMs</a></li><li><a href="../../flows.html#code">Running agent-written code safely</a></li><li><a href="../components/sandbox.html#kata">Kata microVM sandboxes</a></li></ul><p class="sources">Sources: <a href="https://github.com/intel/agent-toolkit/blob/main/docs/agent-sandbox.md" target="_blank" rel="noopener">intel/agent-toolkit/docs/agent-sandbox.md</a>, <a href="https://github.com/intel/agent-toolkit/blob/main/docs/backend-connection-reference.md" target="_blank" rel="noopener">intel/agent-toolkit/docs/backend-connection-reference.md</a></p></div>
+      <div class="pn"><a href="../build-an-agent/agent-plan.html"><span>Previous</span>Plan: call the gateway, let the router pick the model</a><a class="r" href="../build-an-agent/agent-memory.html"><span>Next</span>Remember: embeddings and pgvector</a></div>
+    </article>
+    <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#code-and-commands">Code and commands</a></li><li><a href="#verify">Verify</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#related">Related</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<footer><div class="shell"><span>© Intel Corporation</span><span>Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names and brands may be claimed as the property of others.</span></div></footer>
+</body>
+</html>

@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.."
 : "${ATK_DEPLOY_TARGET:?Set ATK_DEPLOY_TARGET, for example user@host:/home/user/agent_toolkit_site}"
 
 node tools/validate-site.mjs
+node tools/build-simpledoc.mjs
 
 host="${ATK_DEPLOY_TARGET%%:*}"; dir="${ATK_DEPLOY_TARGET#*:}"
 html=(*.html)
@@ -20,11 +21,13 @@ ssh "$host" "mkdir -p '$dir/assets' '$dir/examples'"
 scp "${html[@]}" "$ATK_DEPLOY_TARGET/"
 scp "${assets[@]}" "$ATK_DEPLOY_TARGET/assets/"
 scp examples/*.py "$ATK_DEPLOY_TARGET/examples/"
-echo "uploaded ${#html[@]} pages, ${#assets[@]} assets, examples/"
+scp -r simpledoc "$ATK_DEPLOY_TARGET/"
+mapfile -t docs < <(find simpledoc -type f | sort)
+echo "uploaded ${#html[@]} pages, ${#assets[@]} assets, examples/, ${#docs[@]} simpledoc files"
 
 if [ -n "${ATK_SITE_URL:-}" ]; then
   bad=0
-  for f in "${html[@]}" "${assets[@]}" examples/*.py; do
+  for f in "${html[@]}" "${assets[@]}" examples/*.py "${docs[@]}"; do
     a=$(md5sum < "$f" | cut -d' ' -f1)
     b=$(curl -s --noproxy '*' "${ATK_SITE_URL%/}/$f" | md5sum | cut -d' ' -f1)
     [ "$a" = "$b" ] || { bad=1; echo "MISMATCH $f"; }

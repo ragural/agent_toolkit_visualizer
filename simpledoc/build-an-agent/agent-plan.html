@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: call the gateway, let the router pick the model · Intel Agent Toolkit Documentation</title>
+<meta name="description" content="The first stage turns one question into a few specific sub-questions. It is also the whole of the agent&#39;s model integration: a base URL, a key and a model name.">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('atk-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="../assets/doc.css?v=20261208">
+<script src="../search-index.js?v=20261208" defer></script>
+<script src="../assets/doc.js?v=20261208" defer></script>
+</head>
+<body>
+<a class="skip" href="#main-content">Skip to main content</a>
+<header class="top">
+  <button type="button" class="icon menu" id="menu-btn" aria-label="Open navigation menu" aria-expanded="false"><span></span></button>
+  <a class="brand" href="../../index.html"><b>intel</b><span>agent toolkit</span></a>
+  <nav aria-label="Main navigation">
+    <a href="../index.html" aria-current="page">Documentation</a>
+    <a href="../../index.html">Overview</a>
+    <a href="../../solutions.html">Solutions</a>
+    <a href="../../learn.html">Learn</a>
+  </nav>
+  <div class="tools">
+    <button type="button" class="icon" id="search-btn" aria-label="Search docs"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button type="button" class="icon" id="theme-btn" aria-label="Switch colour theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<main id="main-content" tabindex="-1">
+<div class="shell">
+  <div class="bar">
+    <details class="product"><summary>Intel® Agent Toolkit<span class="chev" aria-hidden="true"></span></summary>
+      <div class="menu-pop">
+        <a href="../index.html">Documentation</a>
+        <a href="../../index.html">Explainer site</a>
+        <a href="https://github.com/intel/agent-toolkit" target="_blank" rel="noopener">intel/agent-toolkit</a><a href="https://github.com/intel/toolkit-manager" target="_blank" rel="noopener">intel/toolkit-manager (Toolkit Manager)</a><a href="https://github.com/intel/inference-toolkit" target="_blank" rel="noopener">intel/inference-toolkit (Inference Toolkit)</a>
+      </div></details>
+    <div class="status"><span><i class="dot" aria-hidden="true"></i>Based on the project repositories</span><span>Updated Dec 8, 2026</span><a href="https://github.com/intel/agent-toolkit" target="_blank" rel="noopener">View on GitHub ↗</a></div>
+  </div>
+  <div class="cols">
+    <aside class="side" id="side">
+      <div class="search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search docs..." autocomplete="off" aria-label="Search docs"><kbd>Ctrl+K</kbd><div class="results" id="results" hidden></div></div>
+      <nav aria-label="Docs sections"><div class="grp"><button type="button" aria-expanded="true">Get started<span class="chev" aria-hidden="true"></span></button><ul><li><a href="../get-started/architecture.html">Architecture</a></li><li><a href="../get-started/how-it-works.html">How it works</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Plan<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../plan/what.html">Know what you are installing</a></li><li><a href="../plan/size.html">Size the hardware</a></li><li><a href="../plan/nodes.html">Prepare the nodes</a></li><li><a href="../plan/names.html">Plan names, certificates and credentials</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Install<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../install/configure.html">Get Toolkit Manager and prepare the machine</a></li><li><a href="../install/init.html">Create the environment</a></li><li><a href="../install/config.html">Set your configuration</a></li><li><a href="../install/install.html">Run the install</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Verify<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../verify/health.html">Check cluster health</a></li><li><a href="../verify/first-request.html">Send the first request</a></li><li><a href="../verify/access.html">Open the web consoles</a></li><li><a href="../verify/keys.html">Issue keys to teams</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Operate<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../operate/routine.html">Run a daily health routine</a></li><li><a href="../operate/models.html">Add, remove and scale models</a></li><li><a href="../operate/change.html">Change settings and turn features on</a></li><li><a href="../operate/scale.html">Add or remove worker nodes</a></li><li><a href="../operate/backup.html">Back up and restore</a></li><li><a href="../operate/upgrade.html">Upgrade to a new release</a></li><li><a href="../operate/troubleshoot.html">Troubleshoot methodically</a></li><li><a href="../operate/teardown.html">Remove or rebuild</a></li></ul></div><div class="grp"><button type="button" aria-expanded="true">Build an agent<span class="chev" aria-hidden="true"></span></button><ul><li><a href="../build-an-agent/agent-design.html">What you will build</a></li><li><a href="../build-an-agent/agent-qwen.html">Bring up a Qwen model on Xeon</a></li><li><a href="../build-an-agent/agent-platform.html">Prepare the platform for the agent</a></li><li><a href="../build-an-agent/agent-workspace.html">Set up the workspace</a></li><li><a href="../build-an-agent/agent-plan.html" aria-current="page">Plan: call the gateway, let the router pick the model</a></li><li><a href="../build-an-agent/agent-gather.html">Gather: read the sources inside a sandbox</a></li><li><a href="../build-an-agent/agent-memory.html">Remember: embeddings and pgvector</a></li><li><a href="../build-an-agent/agent-run.html">Synthesise, and run it end to end</a></li><li><a href="../build-an-agent/agent-observe.html">Watch the run in Langfuse and LiteLLM</a></li><li><a href="../build-an-agent/agent-production.html">Move it into the cluster, then grow it</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Components<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../components/gateway.html">API gateway &amp; access control</a></li><li><a href="../components/routing.html">Inference &amp; intelligent routing</a></li><li><a href="../components/tools.html">Actions &amp; tools</a></li><li><a href="../components/sandbox.html">Code execution &amp; sandbox</a></li><li><a href="../components/memory.html">Memory, state &amp; context</a></li><li><a href="../components/observe.html">Observability &amp; telemetry</a></li><li><a href="../components/deploy.html">Deployment &amp; orchestration</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Reference<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/models.html">Supported models</a></li><li><a href="../reference/intel-technologies.html">Intel technologies</a></li><li><a href="../reference/solutions.html">Solution blueprints</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">General<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../glossary.html">Glossary</a></li></ul></div></nav>
+    </aside>
+    <article>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span class="sep">›</span><span>Build an agent</span><span class="sep">›</span><span class="cur">Plan: call the gateway, let the router pick the model</span></nav>
+      <h1>Plan: call the gateway, let the router pick the model</h1>
+      <div class="md"><p class="lead">The first stage turns one question into a few specific sub-questions. It is also the whole of the agent&#39;s model integration: a base URL, a key and a model name.</p><p class="meta">Time: 10 minutes</p><p>The agent asks for the model <code>hybrid-router</code>. The router scores the prompt and picks a real model from the matching tier, so the agent&#39;s code does not change when models are added or moved between CPU and GPU.</p><p>Small models do not always return clean JSON. The function takes the first list it finds and falls back to the original question, so a bad plan degrades the result instead of crashing the run.</p><h2 id="code-and-commands">Code and commands</h2><p class="code-t">research_agent.py: setup</p><div class="code"><div class="code-h"><span>python</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>import base64, json, os, sys, uuid
+
+import psycopg
+from openai import OpenAI
+from k8s_agent_sandbox import SandboxClient
+from k8s_agent_sandbox.models import SandboxDirectConnectionConfig
+
+CHAT_MODEL = os.environ.get(&quot;CHAT_MODEL&quot;, &quot;hybrid-router&quot;)   # the router picks the real model
+EMBED_MODEL = os.environ.get(&quot;EMBED_MODEL&quot;, &quot;bge-base-en&quot;)   # 768-dimension embeddings
+llm = OpenAI(base_url=os.environ[&quot;BASE_URL&quot;], api_key=os.environ[&quot;TOKEN&quot;])
+
+
+def ask(system, user, max_tokens=800):
+    &quot;&quot;&quot;One chat call through the gateway.&quot;&quot;&quot;
+    r = llm.chat.completions.create(
+        model=CHAT_MODEL, max_tokens=max_tokens,
+        messages=[{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: system}, {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user}])
+    return (r.choices[0].message.content or &quot;&quot;).strip()
+</code></pre></div><p class="code-t">research_agent.py: plan</p><div class="code"><div class="code-h"><span>python</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code>def plan(question, n=3):
+    &quot;&quot;&quot;Break the question into a few specific sub-questions.&quot;&quot;&quot;
+    text = ask(&quot;You plan research. Reply with a JSON list of strings and nothing else.&quot;,
+               f&quot;Break this question into {n} specific sub-questions:\n{question}&quot;, 300)
+    try:
+        subs = json.loads(text[text.index(&quot;[&quot;): text.rindex(&quot;]&quot;) + 1])
+        return [str(s) for s in subs][:n] or [question]
+    except ValueError:            # the model did not return a list: research the question as it is
+        return [question]
+</code></pre></div><h2 id="verify">Verify</h2><ul><li><code>python -c &quot;import research_agent as a; print(a.plan(&#39;How does NUMA-aware CPU pinning affect LLM inference throughput?&#39;))&quot;</code> prints a list of three sub-questions.</li></ul><h2 id="troubleshooting">Troubleshooting</h2><div class="tbl"><table><thead><tr><th>Symptom</th><th>What to do</th></tr></thead><tbody><tr><td>The list has one item, the original question</td><td>The model did not return a JSON list. Try again, or set <code>CHAT_MODEL</code> to a specific larger model.</td></tr><tr><td><code>404</code> No matching route found</td><td><code>hybrid-router</code> is not on the key&#39;s allow-list, or <code>hybrid_router_enabled</code> is off.</td></tr></tbody></table></div><h2 id="related">Related</h2><ul><li><a href="../components/gateway.html#litellm">LiteLLM GenAI Gateway</a></li><li><a href="../components/routing.html#hybrid-router">Hybrid Router</a></li><li><a href="../components/gateway.html#guardrails">Content-safety guardrail</a></li><li><a href="../components/routing.html#hybrid-router">How the router chooses</a></li><li><a href="../../flows.html#request">The request path</a></li></ul><p class="sources">Sources: <a href="https://github.com/intel/toolkit-manager/blob/main/docs/reference/integration.md" target="_blank" rel="noopener">intel/toolkit-manager/docs/reference/integration.md</a>, <a href="https://github.com/intel/agent-toolkit/blob/main/docs/hybrid-router.md" target="_blank" rel="noopener">intel/agent-toolkit/docs/hybrid-router.md</a></p></div>
+      <div class="pn"><a href="../build-an-agent/agent-workspace.html"><span>Previous</span>Set up the workspace</a><a class="r" href="../build-an-agent/agent-gather.html"><span>Next</span>Gather: read the sources inside a sandbox</a></div>
+    </article>
+    <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#code-and-commands">Code and commands</a></li><li><a href="#verify">Verify</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#related">Related</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<footer><div class="shell"><span>© Intel Corporation</span><span>Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names and brands may be claimed as the property of others.</span></div></footer>
+</body>
+</html>

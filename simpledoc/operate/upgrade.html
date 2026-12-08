@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade to a new release · Intel Agent Toolkit Documentation</title>
+<meta name="description" content="There is no upgrade command. Installing a newer release over a deployed layer is the upgrade, one layer at a time, bottom up.">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('atk-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="../assets/doc.css?v=20261208">
+<script src="../search-index.js?v=20261208" defer></script>
+<script src="../assets/doc.js?v=20261208" defer></script>
+</head>
+<body>
+<a class="skip" href="#main-content">Skip to main content</a>
+<header class="top">
+  <button type="button" class="icon menu" id="menu-btn" aria-label="Open navigation menu" aria-expanded="false"><span></span></button>
+  <a class="brand" href="../../index.html"><b>intel</b><span>agent toolkit</span></a>
+  <nav aria-label="Main navigation">
+    <a href="../index.html" aria-current="page">Documentation</a>
+    <a href="../../index.html">Overview</a>
+    <a href="../../solutions.html">Solutions</a>
+    <a href="../../learn.html">Learn</a>
+  </nav>
+  <div class="tools">
+    <button type="button" class="icon" id="search-btn" aria-label="Search docs"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button type="button" class="icon" id="theme-btn" aria-label="Switch colour theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<main id="main-content" tabindex="-1">
+<div class="shell">
+  <div class="bar">
+    <details class="product"><summary>Intel® Agent Toolkit<span class="chev" aria-hidden="true"></span></summary>
+      <div class="menu-pop">
+        <a href="../index.html">Documentation</a>
+        <a href="../../index.html">Explainer site</a>
+        <a href="https://github.com/intel/agent-toolkit" target="_blank" rel="noopener">intel/agent-toolkit</a><a href="https://github.com/intel/toolkit-manager" target="_blank" rel="noopener">intel/toolkit-manager (Toolkit Manager)</a><a href="https://github.com/intel/inference-toolkit" target="_blank" rel="noopener">intel/inference-toolkit (Inference Toolkit)</a>
+      </div></details>
+    <div class="status"><span><i class="dot" aria-hidden="true"></i>Based on the project repositories</span><span>Updated Dec 8, 2026</span><a href="https://github.com/intel/agent-toolkit" target="_blank" rel="noopener">View on GitHub ↗</a></div>
+  </div>
+  <div class="cols">
+    <aside class="side" id="side">
+      <div class="search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search docs..." autocomplete="off" aria-label="Search docs"><kbd>Ctrl+K</kbd><div class="results" id="results" hidden></div></div>
+      <nav aria-label="Docs sections"><div class="grp"><button type="button" aria-expanded="true">Get started<span class="chev" aria-hidden="true"></span></button><ul><li><a href="../get-started/architecture.html">Architecture</a></li><li><a href="../get-started/how-it-works.html">How it works</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Plan<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../plan/what.html">Know what you are installing</a></li><li><a href="../plan/size.html">Size the hardware</a></li><li><a href="../plan/nodes.html">Prepare the nodes</a></li><li><a href="../plan/names.html">Plan names, certificates and credentials</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Install<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../install/configure.html">Get Toolkit Manager and prepare the machine</a></li><li><a href="../install/init.html">Create the environment</a></li><li><a href="../install/config.html">Set your configuration</a></li><li><a href="../install/install.html">Run the install</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Verify<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../verify/health.html">Check cluster health</a></li><li><a href="../verify/first-request.html">Send the first request</a></li><li><a href="../verify/access.html">Open the web consoles</a></li><li><a href="../verify/keys.html">Issue keys to teams</a></li></ul></div><div class="grp"><button type="button" aria-expanded="true">Operate<span class="chev" aria-hidden="true"></span></button><ul><li><a href="../operate/routine.html">Run a daily health routine</a></li><li><a href="../operate/models.html">Add, remove and scale models</a></li><li><a href="../operate/change.html">Change settings and turn features on</a></li><li><a href="../operate/scale.html">Add or remove worker nodes</a></li><li><a href="../operate/backup.html">Back up and restore</a></li><li><a href="../operate/upgrade.html" aria-current="page">Upgrade to a new release</a></li><li><a href="../operate/troubleshoot.html">Troubleshoot methodically</a></li><li><a href="../operate/teardown.html">Remove or rebuild</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Build an agent<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../build-an-agent/agent-design.html">What you will build</a></li><li><a href="../build-an-agent/agent-qwen.html">Bring up a Qwen model on Xeon</a></li><li><a href="../build-an-agent/agent-platform.html">Prepare the platform for the agent</a></li><li><a href="../build-an-agent/agent-workspace.html">Set up the workspace</a></li><li><a href="../build-an-agent/agent-plan.html">Plan: call the gateway, let the router pick the model</a></li><li><a href="../build-an-agent/agent-gather.html">Gather: read the sources inside a sandbox</a></li><li><a href="../build-an-agent/agent-memory.html">Remember: embeddings and pgvector</a></li><li><a href="../build-an-agent/agent-run.html">Synthesise, and run it end to end</a></li><li><a href="../build-an-agent/agent-observe.html">Watch the run in Langfuse and LiteLLM</a></li><li><a href="../build-an-agent/agent-production.html">Move it into the cluster, then grow it</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Components<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../components/gateway.html">API gateway &amp; access control</a></li><li><a href="../components/routing.html">Inference &amp; intelligent routing</a></li><li><a href="../components/tools.html">Actions &amp; tools</a></li><li><a href="../components/sandbox.html">Code execution &amp; sandbox</a></li><li><a href="../components/memory.html">Memory, state &amp; context</a></li><li><a href="../components/observe.html">Observability &amp; telemetry</a></li><li><a href="../components/deploy.html">Deployment &amp; orchestration</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">Reference<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../reference/configuration.html">Configuration</a></li><li><a href="../reference/models.html">Supported models</a></li><li><a href="../reference/intel-technologies.html">Intel technologies</a></li><li><a href="../reference/solutions.html">Solution blueprints</a></li></ul></div><div class="grp"><button type="button" aria-expanded="false">General<span class="chev" aria-hidden="true"></span></button><ul hidden><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../glossary.html">Glossary</a></li></ul></div></nav>
+    </aside>
+    <article>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="../index.html">Docs</a><span class="sep">›</span><span>Operate</span><span class="sep">›</span><span class="cur">Upgrade to a new release</span></nav>
+      <h1>Upgrade to a new release</h1>
+      <div class="md"><p class="lead">There is no upgrade command. Installing a newer release over a deployed layer is the upgrade, one layer at a time, bottom up.</p><p class="meta">Time: Plan a maintenance window</p><p>Before anything changes, <code>install</code> prints each layer&#39;s run class (<code>fresh</code>, <code>reinstall</code>, <code>resume</code>, <code>upgrade</code>, <code>downgrade</code>, <code>conflict</code>) and the verdict of each upgrade check. Read those lines before you let it continue.</p><p>For the platform, inference and agent layers a <code>blocking</code> verdict is advisory: it warns and goes ahead. Only a layer that declares upgrade support, today the Chatbot Toolkit, is refused. That makes reading the check lines your job.</p><p>There is no automatic rollback. A failed layer is recovered by tearing it down, reinstalling the previous release and restoring its data.</p><h2 id="commands">Commands</h2><p class="code-t">Upgrade, one layer at a time</p><div class="code"><div class="code-h"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code># 1. Back up while the old release is still checked out (see the previous lesson)
+
+# 2. Move the checkout to the new release, then move ext/ to the revisions it pins
+git fetch --tags &amp;&amp; git checkout &lt;new-release&gt;
+./toolkit_manager.sh init agent-toolkit --env local --upgrade
+
+# 3. Install bottom up; read the check lines each time
+./toolkit_manager.sh install platform      --env local
+./toolkit_manager.sh install inference     --env local
+./toolkit_manager.sh install agent-toolkit --env local
+
+# 4. Check
+./toolkit_manager.sh validate agent-toolkit --env local
+ls env/local/reports/                      # one upgrade report per layer</code></pre></div><h2 id="verify">Verify</h2><ul><li>Each layer prints <code>upgrade (&lt;old&gt; -&gt; &lt;new&gt;)</code> and finishes.</li><li><code>validate agent-toolkit</code> ends with <code>failed=0</code>.</li><li>An upgrade report exists for each layer under <code>env/&lt;name&gt;/reports/</code>.</li></ul><h2 id="troubleshooting">Troubleshooting</h2><div class="tbl"><table><thead><tr><th>Symptom</th><th>What to do</th></tr></thead><tbody><tr><td>A component failed mid-upgrade</td><td>Fix the cause and run the same <code>install</code> again; the run class becomes <code>resume</code>.</td></tr><tr><td><code>init --upgrade</code> refuses</td><td>A repository under <code>ext/</code> has uncommitted changes. Commit or discard them.</td></tr><tr><td>You must go back</td><td><code>teardown &lt;layer&gt; --force</code>, check out the previous release, <code>init &lt;layer&gt; --upgrade</code>, <code>install &lt;layer&gt;</code>, then restore the data.</td></tr></tbody></table></div><blockquote><p><code>init --upgrade</code> never rewrites your config files. It reports what changed upstream so you can copy what you need.</p></blockquote><h2 id="related">Related</h2><ul><li><a href="../components/deploy.html#installer">Toolkit Manager</a></li></ul><p class="sources">Sources: <a href="https://github.com/intel/toolkit-manager/blob/main/docs/deployment/upgrade.md" target="_blank" rel="noopener">intel/toolkit-manager/docs/deployment/upgrade.md</a>, <a href="https://github.com/intel/toolkit-manager/blob/main/docs/reference/cli.md" target="_blank" rel="noopener">intel/toolkit-manager/docs/reference/cli.md</a></p></div>
+      <div class="pn"><a href="../operate/backup.html"><span>Previous</span>Back up and restore</a><a class="r" href="../operate/troubleshoot.html"><span>Next</span>Troubleshoot methodically</a></div>
+    </article>
+    <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#commands">Commands</a></li><li><a href="#verify">Verify</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#related">Related</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<footer><div class="shell"><span>© Intel Corporation</span><span>Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names and brands may be claimed as the property of others.</span></div></footer>
+</body>
+</html>

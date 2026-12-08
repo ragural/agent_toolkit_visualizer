@@ -25,6 +25,7 @@ run them yourself (Node.js 18 or later, no install step).
 | `node tools/validate-site.mjs` | Checks that scripts load, every link and component reference resolves, lessons and components have their required fields, all pages share one cache tag, the diagram is rebuilt, and retired wording has not come back. Exit code 1 means do not publish. |
 | `node tools/bump-version.mjs` | Gives every page a fresh `?v=` cache tag so browsers load the new files. |
 | `node tools/build-diagram.mjs` | Rebuilds `architecture.html` and the SVG exports from `diagrams/architecture.candidate.json`. Needs the [Archify](https://github.com/tt-a1i/archify) skill and Chrome, Chromium or Edge. |
+| `node tools/build-simpledoc.mjs` | Rebuilds the documentation section in `simpledoc/` (served at `/simpledoc/`) from `assets/data.js`. Run it after any content change; `tools/deploy.sh` runs it for you. Only `simpledoc/assets/doc.css` and `doc.js` are hand-written. |
 | `node tools/test-validator.mjs` | Self-test: breaks a scratch copy in 13 ways and confirms the validator catches each one. |
 | `bash tools/deploy.sh` | Uploads to `ATK_DEPLOY_TARGET` and verifies the live files against `ATK_SITE_URL`. Uses your SSH key or password prompt; no credentials are stored. |
 
@@ -42,6 +43,7 @@ assets/styles.css   theme tokens and styles
 architecture.html   generated diagram (do not edit by hand)
 diagrams/           diagram source
 examples/           code shown in the Learn path
+simpledoc/          generated documentation section, in the Intel software catalog docs format
 tools/              validate, bump, build, deploy
 .claude/skills/     the four maintenance skills
 ```
