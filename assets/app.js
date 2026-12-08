@@ -35,9 +35,9 @@
       <nav class="nav" aria-label="Sections">${NAV.map(([h, l]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
       <div class="tools">
         <div class="seg" role="group" aria-label="Level of detail">
-          ${[['biz', 'Business'], ['tech', 'Technical'], ['all', 'Everything']].map(([v, l]) => `<button type="button" data-setview="${v}">${l}</button>`).join('')}
+          ${[['biz', 'Business', 'Business: hides commands, settings and YAML'], ['tech', 'Technical', 'Technical: hides the business-value summaries'], ['all', 'Everything', 'Everything: shows both']].map(([v, l, t]) => `<button type="button" data-setview="${v}" title="${t}">${l}</button>`).join('')}
         </div>
-        <button class="icon-btn" type="button" id="theme" aria-label="Switch colour theme" title="Switch colour theme">◐</button>
+        <button class="icon-btn" type="button" id="theme">◐</button>
       </div></div>`;
     document.body.prepend(header);
 
@@ -48,19 +48,27 @@
       <p class="small muted" style="margin-top:18px">Intel, the Intel logo, Xeon and Arc are trademarks of Intel Corporation or its subsidiaries. Other names may be claimed as the property of others.</p></div>`;
     document.body.append(footer);
 
-    const syncView = () => header.querySelectorAll('[data-setview]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setview === root.dataset.view)));
-    header.addEventListener('click', e => {
+    /* On the command-heavy pages, say why the page looks sparse in the Business view. */
+    if (/^(deploy|learn)\.html$/.test(here)) {
+      const n = document.createElement('div');
+      n.className = 'viewnote'; n.setAttribute('role', 'status');
+      n.innerHTML = '<span>You are viewing the <strong>Business</strong> summary. Commands and settings are hidden.</span><button type="button" class="btn sm" data-setview="tech">Show Technical</button><button type="button" class="btn sm" data-setview="all">Show Everything</button>';
+      const w = $('main .wrap'); if (w) w.prepend(n);
+    }
+    const syncView = () => document.querySelectorAll('.seg [data-setview]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setview === root.dataset.view)));
+    const syncTheme = () => { const t = $('#theme'), dark = root.dataset.theme === 'dark', l = dark ? 'Switch to light theme' : 'Switch to dark theme'; t.setAttribute('aria-label', l); t.title = l; t.setAttribute('aria-pressed', String(dark)); };
+    document.addEventListener('click', e => {
       const b = e.target.closest('[data-setview]');
       if (b) { root.dataset.view = b.dataset.setview; store.set('atk-view', b.dataset.setview); syncView(); }
-      if (e.target.closest('#theme')) { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('atk-theme', root.dataset.theme); }
+      if (e.target.closest('#theme')) { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('atk-theme', root.dataset.theme); syncTheme(); }
     });
-    syncView();
+    syncView(); syncTheme();
   }
 
   /* ── overview: architecture ── */
   function pageIndex() {
     const el = $('#arch-root'); if (!el) return;
-    const V = '20261205o';
+    const V = '20261208a';
     el.innerHTML = `<h3 class="arch-h">Explore the seven blocks</h3>
       <div class="arch">
       <div class="stack">
@@ -71,7 +79,7 @@
       </div>
       <aside class="card panel" id="arch-panel" aria-live="polite"></aside></div>
       <h3 class="arch-h" style="margin-top:28px">How it fits together</h3>
-      <figure class="archfig"><iframe id="arch-frame" src="architecture.html?v=${V}" title="Interactive architecture diagram of the Intel Agent Toolkit"></iframe><figcaption class="small muted">Click a component to open its page, or Alt-click it to see what it connects to. Use Route to trace a path between two components. <a href="architecture.html">Open the diagram full screen →</a></figcaption></figure>`;
+      <figure class="archfig"><iframe id="arch-frame" src="architecture.html?v=${V}" title="Interactive architecture diagram of the Intel Agent Toolkit"></iframe><figcaption class="small muted">Click a component to open its page, or Alt-click it to see what it connects to. Use Route to trace a path between two components. <a href="architecture.html" target="_blank" rel="noopener">Open full screen ↗</a></figcaption></figure>`;
     const frame = $('#arch-frame');
     const syncFrame = () => { try { localStorage.setItem('archify-theme', root.dataset.theme); const d = frame.contentDocument; if (d && d.documentElement) d.documentElement.setAttribute('data-theme', root.dataset.theme); } catch (e) { /* file:// or blocked storage: the diagram keeps its own theme */ } };
     try { localStorage.setItem('archify-theme', root.dataset.theme); } catch (e) { /* ignore */ }
@@ -126,27 +134,30 @@
           <div class="meta"><span class="chip" data-b="${c.block}">Block ${b.n} · ${esc(b.short)}</span>${statusTag(c)}<a class="tag repo ext" href="${r.url}" target="_blank" rel="noopener">${esc(r.name)}</a></div>
           <h1>${esc(c.name)}</h1><p class="lede">${fmt(c.tagline)}</p>
         </div>
-        <div class="sec"><h4>What it does</h4><p>${fmt(c.what)}</p></div>
-        ${c.modelGroups ? `<div class="sec"><h4>Model list</h4>
+        <nav class="jump" aria-label="On this page">${[['what', 'What it does', ''], ...(c.modelGroups ? [['models', 'Model list', '']] : []), ['why', 'Why', ''], ['cfg', 'Configuration', ' class="t-only"'], ['swap', 'Swap or extend', ''], ['src', 'Sources', '']].map(([k, l, cl]) => `<button type="button" data-jump="sec-${k}"${cl}>${l}</button>`).join('')}</nav>
+        <div class="sec" id="sec-what"><h4>What it does</h4><p>${fmt(c.what)}</p></div>
+        ${c.modelGroups ? `<div class="sec" id="sec-models"><h4>Model list</h4>
+          <div class="pills" role="group" aria-label="Filter the model list">${[['all', 'All'], ['cpu', 'Xeon CPU'], ['gpu', 'GPU'], ['aux', 'Embeddings and guard']].map(([k, l]) => `<button type="button" data-mf="${k}" aria-pressed="${k === 'all'}">${l}</button>`).join('')}<span class="small muted" id="mf-count" aria-live="polite"></span></div>
           <div class="tbl-wrap"><table class="models"><thead><tr><th>Catalog name</th><th>Hugging Face model</th><th>Type</th><th>Sizing</th><th>Notes</th></tr></thead><tbody>
-            ${c.modelGroups.map(g => `<tr class="grp"><td colspan="5">${fmt(g.title)} <span class="muted">(${g.rows.length})</span></td></tr>${g.rows.map(m => `<tr><td class="k">${esc(m[0])}</td><td class="v">${esc(m[1])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}</td><td class="small">${fmt(m[4])}</td></tr>`).join('')}`).join('')}</tbody></table></div>
+            ${c.modelGroups.map((g, gi) => `<tr class="grp" data-g="${gi}"><td colspan="5">${fmt(g.title)} <span class="muted">(${g.rows.length})</span></td></tr>${g.rows.map(m => `<tr data-g="${gi}" data-hw="${/GPU/.test(g.title) ? 'gpu' : 'cpu'}" data-aux="${/embed|rerank|guard/i.test(m[2])}"><td class="k">${esc(m[0])}</td><td class="v">${esc(m[1])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}</td><td class="small">${fmt(m[4])}</td></tr>`).join('')}`).join('')}</tbody></table></div>
           <p class="small muted" style="margin-top:8px">${c.modelGroups.reduce((n, g) => n + g.rows.length, 0)} entries from ${srcLink('inf:model_manager/models.yaml')}. Sizing is the catalog's CPU and memory request per pod, or the GPU count.</p></div>` : ''}
-        <div class="sec"><h4>Why this component</h4><div class="why"><p>${fmt(c.why)}</p></div></div>
+        <div class="sec" id="sec-why"><h4>Why this component</h4><div class="why"><p>${fmt(c.why)}</p></div></div>
         <div class="sec b-only"><h4>Business value</h4><ul>${c.biz.map(x => `<li>${fmt(x)}</li>`).join('')}</ul></div>
         <div class="sec"><h4>Intel differentiators</h4><ul class="diff">${c.intel.map(x => `<li><span>${fmt(x.t)}${x.s ? `<span class="srcl">${srcLink(x.s)}</span>` : ''}</span></li>`).join('')}</ul></div>
-        <div class="sec t-only" id="cfg"><h4>How it is configured</h4>
+        <div class="sec t-only" id="cfg"><h4 id="sec-cfg">How it is configured</h4>
           <dl class="kv" style="margin-bottom:14px"><dt>Switch</dt><dd>${esc(cfg.sw)}</dd><dt>File</dt><dd>${esc(cfg.file)}</dd></dl>
           <div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead><tbody>
             ${cfg.rows.map(r2 => `<tr data-cfg="${esc(r2[0])}"><td class="k">${esc(r2[0])}</td><td class="v">${esc(r2[1])}</td><td>${fmt(r2[2])}</td></tr>`).join('')}</tbody></table></div>
           <pre><code>${esc(cfg.snippet)}</code></pre>
         </div>
         ${c.connect.length ? `<div class="sec t-only"><h4>Where to find it</h4><dl class="kv">${c.connect.map(k => `<dt>${esc(k[0])}</dt><dd>${esc(k[1])}</dd>`).join('')}</dl></div>` : ''}
-        <div class="sec"><h4>Swap or extend</h4><p>${fmt(c.swap)}</p></div>
+        <div class="sec" id="sec-swap"><h4>Swap or extend</h4><p>${fmt(c.swap)}</p></div>
         ${c.notes.length ? `<div class="sec"><h4>Know before you promise</h4>${c.notes.map(n => `<div class="note">${fmt(n)}</div>`).join('')}</div>` : ''}
         <div class="sec"><h4>Appears in</h4><div class="chips">${D.flows.filter(f => f.steps.some(s => s.c.includes(c.id))).map(f => `<a class="chip" href="flows.html#${f.id}">Flow: ${esc(f.name)}</a>`).join('')}${D.solutions.filter(s => s.recipe.concat(s.opt).includes(c.id)).map(s => `<a class="chip" href="solutions.html#${s.id}">Solution: ${esc(s.name)}</a>`).join('') || ''}</div></div>
-        <div class="sec"><h4>Sources</h4><ul class="small">${c.src.map(s => `<li>${srcLink(s)}</li>`).join('')}</ul></div>
+        <div class="sec" id="sec-src"><h4>Sources</h4><ul class="small">${c.src.map(s => `<li>${srcLink(s)}</li>`).join('')}</ul></div>
         <div class="pager">${prev ? `<a class="btn" href="#${prev.id}">← ${esc(prev.name)}</a>` : '<span></span>'}${next ? `<a class="btn" href="#${next.id}">${esc(next.name)} →</a>` : '<span></span>'}</div>`;
       mark(c.id);
+      document.title = c.name + ' · Intel Agent Toolkit explained';
       if (sec !== 'config') return false;
       /* Deep link to a setting: the configuration section is hidden in the Business view, so show it. */
       if (root.dataset.view === 'biz') {
@@ -157,8 +168,17 @@
       const hit = rows.find(r => r.dataset.cfg === key) || $('#cfg pre', out) || $('#cfg', out);
       if (hit) { hit.classList.add('hit'); requestAnimationFrame(() => hit.scrollIntoView({ block: 'center', behavior: 'instant' })); }
       return true;
-      document.title = c.name + ' · Intel Agent Toolkit explained';
     };
+    out.addEventListener('click', e => {
+      const j = e.target.closest('[data-jump]'), m = e.target.closest('[data-mf]');
+      if (j) { const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ block: 'start' }); }
+      if (!m) return;
+      const k = m.dataset.mf, rows = [...out.querySelectorAll('table.models tbody tr[data-hw]')];
+      out.querySelectorAll('[data-mf]').forEach(x => x.setAttribute('aria-pressed', String(x === m)));
+      rows.forEach(r => { r.hidden = !(k === 'all' || (k === 'aux' ? r.dataset.aux === 'true' : r.dataset.hw === k)); });
+      out.querySelectorAll('table.models tr.grp').forEach(g => { g.hidden = !rows.some(r => r.dataset.g === g.dataset.g && !r.hidden); });
+      $('#mf-count', out).textContent = k === 'all' ? '' : rows.filter(r => !r.hidden).length + ' of ' + rows.length + ' models';
+    });
     window.addEventListener('hashchange', () => { if (!render()) window.scrollTo({ top: 0 }); });
     render();
   }
@@ -171,7 +191,8 @@
     const parse = () => { const [id, n] = (location.hash || '').slice(1).split('/'); f = items.find(x => x.id === id) || items[0]; i = Math.min(Math.max((parseInt(n, 10) || 1) - 1, 0), f.steps.length - 1); };
     const go = (n, keep) => { if (!keep) stop(); i = Math.min(Math.max(n, 0), f.steps.length - 1); history.replaceState(null, '', '#' + f.id + '/' + (i + 1)); draw(); };
     function draw() {
-      tabs.innerHTML = items.map(x => `<button type="button" role="tab" aria-selected="${x === f}" data-item="${x.id}">${cfg.tab(x)}</button>`).join('');
+      tabs.innerHTML = items.map(x => `<button type="button" role="tab" id="tab-${x.id}" aria-controls="${out.id}" aria-selected="${x === f}" data-item="${x.id}">${cfg.tab(x)}</button>`).join('');
+      out.setAttribute('role', 'tabpanel'); out.setAttribute('aria-labelledby', 'tab-' + f.id);
       const s = f.steps[i], last = i === f.steps.length - 1;
       out.innerHTML = cfg.head(f) + `<div class="flow">
         <ol class="rail">${f.steps.map((x, n) => `<li class="${n === i ? 'active' : n < i ? 'done' : ''}"><button type="button" data-step="${n}" ${n === i ? 'aria-current="step"' : ''}><span class="n">${n + 1}</span><span><small>${esc(x.actor)}</small><b>${esc(x.title)}</b></span></button></li>`).join('')}</ol>
@@ -185,7 +206,7 @@
             <button class="btn sm" type="button" data-act="prev" ${i === 0 ? 'disabled' : ''}>← Back</button>
             <button class="btn sm primary" type="button" data-act="next" ${last ? 'disabled' : ''}>Next →</button>
             <button class="btn sm" type="button" data-act="play">${timer ? '❚❚ Pause' : '▶ Play through'}</button>
-            <span class="count">${i + 1} / ${f.steps.length}</span>
+            <span class="count">${i + 1} / ${f.steps.length}<span class="keys" title="Use the left and right arrow keys to move between steps"> · ← / → keys</span></span>
           </div>
         </div></div>`;
       document.title = f.name + ' · Intel Agent Toolkit explained';
@@ -284,7 +305,7 @@
       const i = Math.max(all.findIndex(x => x.l.id === id), 0), { l, p } = all[i], prev = all[i - 1], next = all[i + 1];
       const n = all.filter(x => done.has(x.l.id)).length;
       side.innerHTML = `<div class="progress"><b>${n} of ${all.length} steps done</b><div class="bar"><i style="width:${Math.round(100 * n / all.length)}%"></i></div></div>` +
-        D.learn.map(ph => `<h4>${ph.n}. ${esc(ph.name)}</h4>${ph.lessons.map(x => `<a href="#${x.id}" aria-current="${x.id === l.id}"><span class="tick${done.has(x.id) ? ' on' : ''}" aria-hidden="true"></span><span>${esc(x.title)}</span></a>`).join('')}`).join('') +
+        D.learn.map(ph => `<details class="phase"${ph === p ? ' open' : ''}><summary><span>${ph.n}. ${esc(ph.name)}</span><small>${ph.lessons.filter(x => done.has(x.id)).length}/${ph.lessons.length}</small></summary>${ph.lessons.map(x => `<a href="#${x.id}" aria-current="${x.id === l.id}"><span class="tick${done.has(x.id) ? ' on' : ''}" aria-hidden="true"></span><span>${esc(x.title)}</span></a>`).join('')}</details>`).join('') +
         `<button type="button" class="btn sm" data-reset style="margin-top:16px">Reset progress</button>`;
       const tbl = t => `<div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       const dia = d => `<figure class="flowd"><h4>${esc(d.title)}</h4>

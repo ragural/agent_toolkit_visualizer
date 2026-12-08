@@ -353,3 +353,42 @@ pre.hit, #cfg.hit { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .archfig figcaption { margin-top: 8px; }
 .archfig figcaption a { display: inline; }
 .arch-h { margin: 0 0 12px; }
+
+/* ── UX review follow-ups ── */
+/* Business view on command-heavy pages: say why the page looks sparse */
+.viewnote { display: none; align-items: center; gap: 10px; flex-wrap: wrap; margin: 18px 0 0; padding: 10px 14px; border-left: 4px solid var(--brand); background: var(--accent-soft); font-size: .92rem; }
+.viewnote span { margin-right: auto; }
+[data-view="biz"] .viewnote { display: flex; }
+/* header: keep one row between 920px and 1180px */
+@media (min-width: 921px) and (max-width: 1180px) {
+  .top .wrap { gap: 10px; }
+  .nav a { padding: 7px 7px; font-size: .86rem; }
+  .seg button { padding: 5px 7px; font-size: .76rem; }
+}
+/* diagram: fallback height when the frame cannot be auto-sized (file://) */
+.archfig iframe { height: min(760px, 75vh); }
+@media (max-width: 820px) { .archfig iframe { height: min(640px, 75vh); } }
+/* component page: jump bar and model filter */
+.jump, .pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 18px; }
+.jump button, .pills button { font: 500 .82rem var(--sans); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-2); padding: 5px 11px; cursor: pointer; }
+.jump button:hover, .pills button:hover { border-color: var(--brand); color: var(--ink); }
+.pills button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.pills { margin-bottom: 10px; }
+.pills #mf-count { margin-left: 6px; }
+[id^="sec-"], #cfg { scroll-margin-top: 84px; }
+table.models tr[hidden] { display: none; }
+/* learn: collapsible phases */
+#learn-side details.phase { border-top: 1px solid var(--line); }
+#learn-side details.phase summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; padding: 10px 4px; font: 600 .9rem var(--sans); color: var(--ink); list-style: none; }
+#learn-side details.phase summary::-webkit-details-marker { display: none; }
+#learn-side details.phase summary span::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--brand); }
+#learn-side details.phase[open] summary span::before { content: "▾"; }
+#learn-side details.phase summary small { font: 500 .74rem var(--mono); color: var(--ink-3); }
+#learn-side details.phase[open] { padding-bottom: 8px; }
+/* stepper: keyboard hint */
+.controls .count .keys { font-weight: 400; }
+@media (max-width: 640px) { .controls .count .keys { display: none; } }
+/* next-step call to action */
+.cta { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.cta .card h3 { margin-top: 0; }
+.cta .card .btn { margin-top: 6px; }

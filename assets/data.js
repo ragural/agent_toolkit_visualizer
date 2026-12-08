@@ -2530,6 +2530,7 @@ models=OpenVINO/Qwen3-8B-int4-ov      # pre-converted IR: fastest start
    },
    {
     "id": "agent-workspace",
+    "links": [["Download research_agent.py", "examples/research_agent.py"]],
     "title": "Set up the workspace",
     "time": "15 minutes",
     "goal": "Run the agent first from the deploy node, where `kubectl` and the CA certificate already are. The sandbox router and pgvector are in-cluster only, so reach them through port-forwards.",
